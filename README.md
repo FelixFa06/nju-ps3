@@ -2,7 +2,25 @@
 
 本项目是《问题求解（三）》课程大作业，目标是将本学期学过的图算法整理成可复用的面向对象库，并提供运行脚本，方便从命令行传入测试用例。
 
-**当前进度**　已建立教材索引。尚未实现算法或运行脚本，暂无可执行的验收命令。
+**当前进度**　已完成教材索引和[图算法库设计](docs/design.md)。目前处于设计阶段，尚未交付 C++ 源码、Makefile、运行脚本或测试用例。下文的环境检查现在就能运行，算法验收命令将随实现逐项补充。
+
+## 开发环境
+
+目标环境为 WSL Ubuntu 26.04，使用 GCC 的 C++20 模式、GNU Make、Bash 和自建的轻量测试程序。核心库仅依赖 C++ 标准库。构建静态库还会用到 GNU Binutils 中的 `ar`。
+
+在 Ubuntu 终端检查工具链。
+
+```bash
+git --version
+g++ --version
+make --version
+ar --version
+bash --version
+printf '%s\n' '#include <span>' 'static_assert(__cplusplus >= 202002L);' \
+  | g++ -std=c++20 -x c++ -fsyntax-only -
+```
+
+最后一条命令成功时没有输出。若缺少工具，可运行 `sudo apt update && sudo apt install build-essential git`。
 
 ## 复习索引
 
