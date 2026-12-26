@@ -34,7 +34,7 @@ reject() {
 while read -r command; do
     "$cli" "$command" --help </dev/null | grep -F -- "$command" >/dev/null
 done <"$tmp/list"
-for command in degrees has-self-loop has-parallel-edges is-simple; do
+for command in degrees has-self-loop has-parallel-edges is-simple blocks; do
     grep -Fx "$command" "$tmp/list" >/dev/null
 done
 
@@ -150,6 +150,15 @@ reject components --directed <examples/traversal.in
 reject is-tree --weighted --weighted <<< '1 0'
 reject cut-edges --circuit <examples/traversal.in
 
+# 第四章。孤立点没有边，自环出现在已完成的分支之后也不能输出部分结果。
+expect '' blocks <<< '0 0'
+expect $'1 0 0\n1 1 0\n' blocks <<< '2 0'
+expect $'2 1 0 2 1 0\n' blocks --weighted <<< $'2 2\n0 1 -1\n1 0 0'
+expect $'2 0 1 1 0\n2 0 2 1 1\n' blocks <<< $'3 2\n0 1\n0 2'
+reject blocks --directed <examples/blocks.in
+reject blocks --source 0 <examples/blocks.in
+reject blocks <<< $'3 2\n0 1\n2 2'
+
 # 从项目外运行脚本，确认构建不吞输入，脚本透传参数和退出码。
 unset MAKEFLAGS MFLAGS
 (
@@ -160,6 +169,8 @@ unset MAKEFLAGS MFLAGS
     diff -u "$root/examples/directed_weighted.out" out
     "$root/run.sh" bfs --source 0 <"$root/examples/traversal.in" >out 2>err
     diff -u "$root/examples/traversal_bfs.out" out
+    "$root/run.sh" blocks <"$root/examples/blocks.in" >out 2>err
+    diff -u "$root/examples/blocks.out" out
     status=0
     "$root/run.sh" degrees <<< '0 -1' >out 2>err || status=$?
     [[ $status == 1 && ! -s out && -s err ]] || fail 'run.sh 输入错误'

@@ -72,6 +72,7 @@ TEST(long_path) {
     for (int u = 1; u < n; ++u) g.add_edge(u - 1, u);
     const auto cuts = dfscv(g);
     CHECK(cuts.cut_vertices.size() == n - 2 && cuts.cut_edges.size() == n - 1);
+    CHECK(dfsblk(g).size() == n - 1);
     CHECK(is_tree(g) && is_bipartite(g));
     const auto search = bfs(g, n - 1);
     CHECK(search.distance[0] == n - 1);

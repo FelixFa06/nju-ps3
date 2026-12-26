@@ -29,4 +29,14 @@ void cut_edges(Arguments args, std::istream& input, std::ostream& out) {
     print_sequence(out, dfscv(read_undirected(args, input)).cut_edges);
 }
 
+void blocks(Arguments args, std::istream& input, std::ostream& out) {
+    for (const auto& block : dfsblk(read_undirected(args, input))) {
+        out << block.vertices.size();
+        for (auto u : block.vertices) out << ' ' << u;
+        out << ' ' << block.edges.size();
+        for (auto id : block.edges) out << ' ' << id;
+        out << '\n';
+    }
+}
+
 }  // namespace ps3::cli

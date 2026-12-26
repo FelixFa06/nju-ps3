@@ -19,6 +19,14 @@ struct CutResult {
 
 CutResult dfscv(const Graph& g);
 
+struct Block {
+    std::vector<VertexId> vertices;
+    std::vector<EdgeId> edges;  // 原图边号。孤立点自成一块，边集为空。
+};
+
+// 求所有极大的无割点连通子图。允许重边，含自环时抛出 std::invalid_argument。
+std::vector<Block> dfsblk(const Graph& g);
+
 }  // namespace ps3
 
 #endif  // PS3_CONNECTIVITY_H

@@ -27,6 +27,7 @@ Handler check_pair;
 Handler components;
 Handler cut_vertices;
 Handler cut_edges;
+Handler blocks;
 
 Handler run_dfs;
 Handler run_bfs;

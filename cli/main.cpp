@@ -24,6 +24,7 @@ constexpr Command commands[] = {
     {"components", undirected_flags, "每行输出一个连通分支的顶点", components},
     {"cut-vertices", undirected_flags, "输出割点编号", cut_vertices},
     {"cut-edges", undirected_flags, "输出割边的原边号", cut_edges},
+    {"blocks", undirected_flags, "每行输出一个块的顶点数、顶点、边数、原边号，不允许自环", blocks},
     {"bfs", "--source S", "逐行输出顶点编号和无权距离，不可达为 INF", run_bfs},
     {"shortest-path", "--source S --target T", "输出一条无权最短路的顶点，不可达为 INF", shortest_path},
     {"is-tree", undirected_flags, "判定是否为树", check_tree},

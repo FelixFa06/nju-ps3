@@ -24,11 +24,12 @@
 
 ### 遍历和连通性
 
-`traversal.h` 统一声明 DFS、BFS、树与森林判定、二划分和欧拉迹接口。欧拉迹算法的实现放在 `src/traversal/euler.cpp`。二划分和欧拉迹判定都复用 DFS。`connectivity.h` 声明连通性查询、割点和割边的接口。`is_connected`、`connected` 和 `components` 直接复用普通 DFS。
+`traversal.h` 统一声明 DFS、BFS、树与森林判定、二划分和欧拉迹接口。欧拉迹算法的实现放在 `src/traversal/euler.cpp`。二划分和欧拉迹判定都复用 DFS。`connectivity.h` 声明连通性查询、割点、割边和块的接口。`is_connected`、`connected` 和 `components` 直接复用普通 DFS。
 
-DFS 和 DFSCV 都用 `next[u]` 记录下一条待扫描的邻接项，沿 `parent[u]` 回溯，避免长链递归过深。
+DFS、DFSCV 和 DFSBlk 都用 `next[u]` 记录下一条待扫描的邻接项，沿 `parent[u]` 回溯，避免长链递归过深。DFSCV 和 DFSBlk 各自维护 `dfn`、`low` 和父边，便于对照教材阅读。
 
-[DFSCV](../src/connectivity/dfscv.cpp) 回溯时判割点和割边。弗勒里算法可传入已走过的边，查询剩余图的割边。
+- [DFSCV](../src/connectivity/dfscv.cpp) 回溯时判割点和割边。弗勒里算法可传入已走过的边，查询剩余图的割边。
+- [DFSBlk](../src/connectivity/dfsblk.cpp) 回溯时从边栈弹出一个块。只收集各块的顶点和边。
 
 原有调用名保持不变，`traversal.h` 包含 `connectivity.h` 以兼容已有代码。
 
