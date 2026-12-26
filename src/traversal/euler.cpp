@@ -1,8 +1,7 @@
-#include "ps3/euler.h"
+#include "ps3/traversal.h"
+#include "internal.h"
 
 #include <algorithm>
-
-#include "internal.h"
 
 namespace ps3 {
 namespace {

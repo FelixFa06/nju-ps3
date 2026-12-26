@@ -1,4 +1,4 @@
-#include "ps3/ps3.h"
+#include "ps3/traversal.h"
 #include "test.h"
 
 using namespace ps3;
