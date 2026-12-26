@@ -82,7 +82,7 @@ printf '2 2\n0 1\n1 0\n' | ./run.sh is-simple --directed
 
 ### 第二章 连通和遍历
 
-[遍历接口](include/ps3/traversal.h)统一提供 DFS、BFS、连通性查询、DFSCV、树与森林判定、二划分以及欧拉迹判定和构造。所有接口都在 `ps3` 命名空间中。
+[遍历接口](include/ps3/traversal.h)提供 DFS、BFS、树与森林判定、二划分以及欧拉迹判定和构造。[连通性接口](include/ps3/connectivity.h)提供连通性查询和 DFSCV。两者都在 `ps3` 命名空间中。旧代码只包含 `traversal.h` 也可继续调用原有连通性接口。
 
 第二、三章只接收**无向图**。除 `bfs` 和 `shortest-path` 只接收无权图外，均可加 `--weighted` 读取赋权边并忽略权值。所有算法均给出精确结果，只读原图，允许自环、重边、孤立点和多个连通分支。
 
@@ -97,7 +97,7 @@ printf '2 2\n0 1\n1 0\n' | ./run.sh is-simple --directed
 | `dfs --source S` | `dfs(g,S).order` | 从 S 出发的 DFS 访问序列，仅含可达顶点 |
 | `is-connected` | `is_connected(g)` | 全图是否连通，零图为 `NO` |
 | `connected --source S --target T` | `connected(g,S,T)` | S、T 是否连通，S=T 时为 `YES` |
-| `components` | `dfs(g)` | 每行一个连通分支，按 DFS 访问顺序输出其中的顶点，零图为零行 |
+| `components` | `components(g)` | 每行一个连通分支，按 DFS 访问顺序输出其中的顶点，零图为零行 |
 | `cut-vertices` | `dfscv(g).cut_vertices` | 割点编号，升序 |
 | `cut-edges` | `dfscv(g).cut_edges` | 割边的原边号，按 DFS 回溯时发现的顺序 |
 | `bfs --source S` | `bfs(g,S).distance` | 逐行输出 `顶点编号 距离`，按编号升序，不可达为 `INF` |
@@ -112,7 +112,7 @@ printf '2 2\n0 1\n1 0\n' | ./run.sh is-simple --directed
 ./run.sh components < examples/traversal.in
 ```
 
-最后一条命令输出两个分支，孤立点也自成一个分支。
+最后一条命令输出两个分支，孤立点也自成一个分支。`components(g)` 用 `dfs(g)` 的分支号将访问序列分组，返回 `std::vector<std::vector<VertexId>>`，外层按分支号索引。
 
 ```text
 0 4 1 2 3

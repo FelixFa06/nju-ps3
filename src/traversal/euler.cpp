@@ -1,5 +1,5 @@
 #include "ps3/traversal.h"
-#include "internal.h"
+#include "../internal.h"
 
 #include <algorithm>
 

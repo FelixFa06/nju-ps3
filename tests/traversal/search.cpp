@@ -66,21 +66,6 @@ TEST(zero_graph_and_isolates) {
     CHECK(!is_bipartite(g));
 }
 
-TEST(cuts_in_multiple_components) {
-    Graph g(8);
-    g.add_edge(0, 1);
-    g.add_edge(1, 2);
-    g.add_edge(2, 1);
-    g.add_edge(1, 1);
-    g.add_edge(3, 4);
-    g.add_edge(3, 5);
-    g.add_edge(5, 6);
-    const auto cuts = dfscv(g);
-    CHECK(cuts.cut_vertices == std::vector<int>({1, 3, 5}));
-    CHECK(cuts.cut_edges == std::vector<int>({0, 4, 6, 5}));
-    CHECK(dfscv(g).cut_edges == cuts.cut_edges && g.edge_count() == 7);
-}
-
 TEST(long_path) {
     constexpr int n = 100000;
     Graph g(n);

@@ -1,4 +1,5 @@
-#include "internal.h"
+#include "ps3/traversal.h"
+#include "../internal.h"
 
 namespace ps3 {
 namespace {
@@ -45,15 +46,6 @@ DFSResult dfs(const Graph& g, VertexId source) {
 DFSResult dfs(const Graph& g) {
     detail::require_undirected(g);
     return search(g, 0, g.vertex_count());
-}
-
-bool is_connected(const Graph& g) {
-    return dfs(g).component_count == 1;
-}
-
-bool connected(const Graph& g, VertexId u, VertexId v) {
-    if (v < 0 || v >= g.vertex_count()) throw std::out_of_range("终点编号越界");
-    return dfs(g, u).component[v] != -1;
 }
 
 bool is_tree(const Graph& g) {

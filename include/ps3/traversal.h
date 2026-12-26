@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 
+#include "ps3/connectivity.h"  // 兼容原先只包含 traversal.h 的调用者。
 #include "ps3/graph.h"
 
 namespace ps3 {
@@ -18,15 +19,6 @@ struct DFSResult {
 
 DFSResult dfs(const Graph& g, VertexId source);  // 只访问起点所在分支。
 DFSResult dfs(const Graph& g);                   // 按编号依次选根，遍历全图。
-bool is_connected(const Graph& g);
-bool connected(const Graph& g, VertexId u, VertexId v);
-
-struct CutResult {
-    std::vector<VertexId> cut_vertices;
-    std::vector<EdgeId> cut_edges;  // 原图边号，按 DFS 回溯时发现的顺序。
-};
-
-CutResult dfscv(const Graph& g);
 
 struct BFSResult {
     std::vector<VertexId> order;

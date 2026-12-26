@@ -1,9 +1,9 @@
-#ifndef PS3_TRAVERSAL_INTERNAL_H
-#define PS3_TRAVERSAL_INTERNAL_H
+#ifndef PS3_INTERNAL_H
+#define PS3_INTERNAL_H
 
 #include <stdexcept>
 
-#include "ps3/traversal.h"
+#include "ps3/connectivity.h"
 
 namespace ps3::detail {
 
@@ -16,4 +16,4 @@ CutResult find_cuts(const Graph& g, const std::vector<bool>& removed);
 
 }  // namespace ps3::detail
 
-#endif  // PS3_TRAVERSAL_INTERNAL_H
+#endif  // PS3_INTERNAL_H
