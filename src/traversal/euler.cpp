@@ -10,21 +10,21 @@ namespace {
 // 忽略孤立点。开迹从奇度顶点出发，闭迹从任意非孤立点出发。
 VertexId euler_start(const Graph& g, bool require_circuit) {
     detail::require_undirected(g);
-    if (g.vertex_count() == 0) return INVALID_VERTEX;
-    if (g.edge_count() == 0) return 0;
-    const auto forest = dfs(g);
-    VertexId first = INVALID_VERTEX, first_odd = INVALID_VERTEX;
+    if (g.edge_count() == 0) return g.vertex_count() == 0 ? INVALID_VERTEX : 0;
+    VertexId start = INVALID_VERTEX;
+    std::size_t active = 0;
     int odd = 0;
     for (VertexId u = 0; u < g.vertex_count(); ++u) {
-        if (g.degree(u) == 0) continue;
-        if (first == INVALID_VERTEX) first = u;
-        if (forest.component[u] != forest.component[first]) return INVALID_VERTEX;
-        if (g.degree(u) % 2 == 1) {
+        const auto degree = g.degree(u);
+        if (degree == 0) continue;
+        ++active;
+        if (start == INVALID_VERTEX) start = u;
+        if (degree % 2 == 1) {
             if (++odd > 2 || require_circuit) return INVALID_VERTEX;
-            if (first_odd == INVALID_VERTEX) first_odd = u;
+            if (odd == 1) start = u;
         }
     }
-    return odd == 2 ? first_odd : first;
+    return dfs(g, start).order.size() == active ? start : INVALID_VERTEX;
 }
 
 }  // namespace
@@ -42,18 +42,21 @@ std::optional<Trail> fleury(const Graph& g, bool require_circuit) {
     if (u == INVALID_VERTEX) return std::nullopt;
     Trail trail;
     trail.vertices.push_back(u);
-    std::vector<bool> used(g.edge_count()), bridge(g.edge_count());
+    std::vector<bool> used(g.edge_count());
     for (int step = 0; step < g.edge_count(); ++step) {
-        // 原图的非割边也可能在剩余图中变为割边。
-        const auto cuts = detail::find_cuts(g, used);
-        for (auto id : cuts.cut_edges) bridge[id] = true;
         AdjEntry choice{INVALID_VERTEX, INVALID_EDGE};
         for (auto entry : g.adj(u)) {
             if (used[entry.id]) continue;
-            choice = entry;
-            if (!bridge[entry.id]) break;
+            if (choice.id == INVALID_EDGE) {
+                choice = entry;
+                if (entry.to == u) break;  // 自环一定不是割边。
+                continue;
+            }
+            // 有第二条边才需判定。剩余欧拉迹从 u 出发，至多有一条割边关联 u。
+            const auto bridges = detail::find_cuts(g, used).cut_edges;
+            if (std::ranges::find(bridges, choice.id) != bridges.end()) choice = entry;
+            break;
         }
-        for (auto id : cuts.cut_edges) bridge[id] = false;
         if (choice.id == INVALID_EDGE) throw std::logic_error("欧拉迹提前终止");
         used[choice.id] = true;
         u = choice.to;

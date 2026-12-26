@@ -93,6 +93,8 @@ TEST(long_path) {
     const auto path = search.path_to(0);
     CHECK(path && path->size() == n);
     for (int i = 0; i < n; ++i) CHECK((*path)[i] == n - 1 - i);
+    // 每一步只有一条可走的边，无须反复求割边。
+    CHECK(fleury(g).value().vertices.size() == n);
     CHECK(hierholzer(g).value().vertices.size() == n);
 }
 

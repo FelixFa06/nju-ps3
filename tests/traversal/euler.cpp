@@ -50,6 +50,13 @@ TEST(euler_empty_and_disconnected) {
 }
 
 TEST(euler_parallel_loops_and_odd_degrees) {
+    // 0 是偶度点。应从 1 出发，先走自环，再走割边 1-0。
+    Graph path(3);
+    path.add_edge(1, 0);
+    path.add_edge(0, 2);
+    path.add_edge(1, 1);
+    check_euler(path, true, false);
+
     Graph g(6, Direction::Undirected, WeightMode::Weighted);
     g.add_edge(1, 4, 0);
     g.add_edge(1, 2, 1);
