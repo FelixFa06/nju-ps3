@@ -22,6 +22,23 @@ Handler check_self_loop;
 Handler check_parallel_edges;
 Handler check_simple;
 
+Handler run_dfs;
+Handler check_connected;
+Handler check_pair;
+Handler components;
+Handler cut_vertices;
+Handler cut_edges;
+Handler run_bfs;
+Handler shortest_path;
+Handler check_tree;
+Handler check_forest;
+Handler check_bipartite;
+Handler bipartition;
+Handler check_euler_trail;
+Handler check_euler_circuit;
+Handler run_fleury;
+Handler run_hierholzer;
+
 }  // namespace ps3::cli
 
 #endif  // PS3_CLI_COMMANDS_H

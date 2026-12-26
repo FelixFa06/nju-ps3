@@ -11,11 +11,29 @@ namespace ps3::cli {
 namespace {
 
 constexpr std::string_view graph_flags = "[--directed] [--weighted]";
+constexpr std::string_view undirected_flags = "[--weighted]";
+constexpr std::string_view euler_flags = "[--weighted] [--circuit]";
 constexpr Command commands[] = {
     {"degrees", graph_flags, "逐行输出顶点编号、总度，有向图再输出出度、入度", degrees},
     {"has-self-loop", graph_flags, "判定是否存在自环", check_self_loop},
     {"has-parallel-edges", graph_flags, "判定是否存在重边，有向图区分方向", check_parallel_edges},
     {"is-simple", graph_flags, "判定是否既无自环又无重边", check_simple},
+    {"dfs", "--source S [--weighted]", "输出从 S 出发的 DFS 访问序列", run_dfs},
+    {"is-connected", undirected_flags, "判定全图是否连通", check_connected},
+    {"connected", "--source S --target T [--weighted]", "判定 S 和 T 是否连通", check_pair},
+    {"components", undirected_flags, "每行输出一个连通分支的顶点", components},
+    {"cut-vertices", undirected_flags, "输出割点编号", cut_vertices},
+    {"cut-edges", undirected_flags, "输出割边的原边号", cut_edges},
+    {"bfs", "--source S", "逐行输出顶点编号和无权距离，不可达为 INF", run_bfs},
+    {"shortest-path", "--source S --target T", "输出一条无权最短路的顶点，不可达为 INF", shortest_path},
+    {"is-tree", undirected_flags, "判定是否为树", check_tree},
+    {"is-forest", undirected_flags, "判定是否为森林", check_forest},
+    {"is-bipartite", undirected_flags, "判定是否为二分图", check_bipartite},
+    {"bipartition", undirected_flags, "分两行输出二划分 X 和 Y，无解为 NO_SOLUTION", bipartition},
+    {"has-euler-trail", undirected_flags, "判定是否有欧拉迹（含回路）", check_euler_trail},
+    {"has-euler-circuit", undirected_flags, "判定是否有欧拉回路", check_euler_circuit},
+    {"fleury", euler_flags, "弗勒里法输出顶点、边号两行，--circuit 只求回路", run_fleury},
+    {"hierholzer", euler_flags, "希尔霍尔策法输出顶点、边号两行，--circuit 只求回路", run_hierholzer},
 };
 
 void dispatch(Arguments args, std::istream& input, std::ostream& output) {
@@ -43,8 +61,16 @@ void dispatch(Arguments args, std::istream& input, std::ostream& output) {
             if (args.size() == 1 && args.front() == "--help") {
                 output << "用法  ./run.sh " << name << ' ' << command.usage << '\n'
                        << command.description << '\n'
-                       << "标准输入首行 n m，随后 m 行 u v，赋权图每行追加整数权值 w。\n"
-                          "顶点从 0 编号。--directed 指定有向图，--weighted 指定赋权图。\n";
+                       << "标准输入首行 n m，随后 m 行 u v，顶点和边从 0 编号。\n";
+                if (command.usage.find("--directed") != std::string_view::npos) {
+                    output << "--directed 指定有向图。";
+                } else {
+                    output << "仅支持无向图。";
+                }
+                if (command.usage.find("--weighted") != std::string_view::npos) {
+                    output << "--weighted 指定赋权图，每行边追加整数权值 w。";
+                }
+                output << '\n';
             } else {
                 command.run(args, input, output);
             }

@@ -70,6 +70,86 @@ for weight in '' '+-1' '1.5' '2 3' '9223372036854775808' '-9223372036854775809';
     reject degrees --weighted <<< $'1 1\n0 0 '"$weight"
 done
 
+# 第二、三章的命令。
+expect $'0 4 1 2 3\n' dfs --source 0 <examples/traversal.in
+expect $'0 4 1 2 3\n5\n' components <examples/traversal.in
+expect '' components <<< '0 0'
+expect $'NO\n' is-connected <examples/traversal.in
+expect $'YES\n' connected --target 4 --source 0 <examples/traversal.in
+expect $'NO\n' connected --source 5 --target 0 <examples/traversal.in
+expect $'0\n' cut-vertices <examples/traversal.in
+expect $'0\n' cut-edges <examples/traversal.in
+expect $'\n' cut-edges <examples/undirected.in
+expect $'\n' cut-vertices <<< '0 0'
+expect $'0 0\n1 1\n2 2\n3 1\n4 1\n5 INF\n' bfs --source 0 <examples/traversal.in
+expect $'4 0 1 2\n' shortest-path --source 4 --target 2 <examples/traversal.in
+expect $'INF\n' shortest-path --source 0 --target 5 <examples/traversal.in
+expect $'1\n' shortest-path --source 1 --target 1 <<< '2 0'
+expect $'YES\n' is-tree --weighted <<< $'2 1\n1 0 -1'
+expect $'NO\n' is-tree <<< '0 0'
+expect $'YES\n' is-forest <<< '0 0'
+expect $'NO\n' is-forest <examples/undirected.in
+expect $'YES\n' is-bipartite <examples/traversal.in
+expect $'0 2 5\n1 3 4\n' bipartition <examples/traversal.in
+expect $'\n\n' bipartition <<< '0 0'
+expect $'NO_SOLUTION\n' bipartition <examples/undirected.in
+expect $'NO\n' is-bipartite <<< $'4 3\n1 2\n2 3\n3 1'
+expect $'YES\n' has-euler-trail <examples/traversal.in
+expect $'NO\n' has-euler-circuit <examples/traversal.in
+expect $'YES\n' has-euler-circuit <examples/circuit.in
+
+# 多解时按原边号验证每一步，不限定欧拉迹的起点、方向或边序。
+check_trail() {
+    local file=$1
+    shift
+    "$cli" "$@" <"$file" >"$tmp/out" 2>"$tmp/err" || fail "$@"
+    [[ ! -s $tmp/err ]] || fail "$@"
+    awk '
+        NR == FNR && FNR == 1 { m=$2; next }
+        NR == FNR { a[FNR-2]=$1; b[FNR-2]=$2; next }
+        FNR == 1 {
+            if (NF != m+1) exit 1
+            for (i=1; i<=NF; ++i) v[i]=$i
+        }
+        FNR == 2 {
+            if (NF != m) exit 1
+            for (i=1; i<=m; ++i) {
+                e=$i
+                if (!(e in a) || used[e]++) exit 1
+                if (!(a[e]==v[i] && b[e]==v[i+1]) && !(b[e]==v[i] && a[e]==v[i+1])) exit 1
+            }
+        }
+        END { if (FNR != 2) exit 1 }
+    ' "$file" "$tmp/out" || fail "$@"
+    ((++count))
+}
+
+for method in fleury hierholzer; do
+    check_trail examples/traversal.in "$method"
+    check_trail examples/circuit.in "$method" --circuit
+    expect $'0\n\n' "$method" --circuit <<< '3 0'
+    expect $'NO_SOLUTION\n' "$method" <<< '0 0'
+    expect $'NO_SOLUTION\n' "$method" --circuit <examples/traversal.in
+    expect $'NO_SOLUTION\n' "$method" <<< $'2 2\n0 0\n1 1'
+    reject "$method" --circuit --circuit <examples/traversal.in
+done
+
+reject dfs --source 0 <<< '0 0'
+reject dfs --source -1 <examples/traversal.in
+reject bfs --source 6 <examples/traversal.in
+reject bfs --source 1a <examples/traversal.in
+reject bfs --source 0 --source 1 <examples/traversal.in
+reject bfs --source <examples/traversal.in
+reject bfs --weighted --source 0 <<< $'2 1\n0 1 1'
+reject bfs --source 0 --target 1 <examples/traversal.in
+reject shortest-path --source 0 --target 7 <examples/traversal.in
+reject shortest-path --source 0 <examples/traversal.in
+reject connected --target 0 <examples/traversal.in
+reject connected --source 1 --target 2147483648 <examples/traversal.in
+reject components --directed <examples/traversal.in
+reject is-tree --weighted --weighted <<< '1 0'
+reject cut-edges --circuit <examples/traversal.in
+
 # 从项目外运行脚本，确认构建不吞输入，脚本透传参数和退出码。
 unset MAKEFLAGS MFLAGS
 (
@@ -78,6 +158,8 @@ unset MAKEFLAGS MFLAGS
     diff -u "$root/examples/undirected.out" out
     "$root/run.sh" degrees --weighted --directed <"$root/examples/directed_weighted.in" >out 2>err
     diff -u "$root/examples/directed_weighted.out" out
+    "$root/run.sh" bfs --source 0 <"$root/examples/traversal.in" >out 2>err
+    diff -u "$root/examples/traversal_bfs.out" out
     status=0
     "$root/run.sh" degrees <<< '0 -1' >out 2>err || status=$?
     [[ $status == 1 && ! -s out && -s err ]] || fail 'run.sh 输入错误'

@@ -2,11 +2,17 @@
 
 本项目是《问题求解（三）》课程大作业，使用 C++20 实现可复用的图算法库。可以在 C++ 中链接静态库，也可以用 `run.sh` 从标准输入传入一个测试用例。
 
-**当前进度**　已实现 `Graph`、度数查询、自环判定、重边判定和简单图判定。构建、命令行、测试和示例均可运行。教材算法尚未接入，文末索引用于复习。架构约定见[设计决议](docs/design.md)。
+**当前进度**　共 20 个命令，已接入前三章选定的六个核心算法及树、森林判定。架构约定见[设计决议](docs/design.md)。
+
+| 章节 | 已交付 | 范围说明 |
+| --- | --- | --- |
+| [第一章](#第一章-图的基本概念) | Graph、度数、自环、重边、简单图 | 保留基础接口，暂不扩展图的集合运算 |
+| [第二章](#第二章-连通和遍历) | DFS、DFSCV、BFS | 包括连通分支、割边、最短路还原 |
+| [第三章](#第三章-圈和遍历) | DFSBpt、Fleury、Hierholzer、树和森林判定 | 本轮不含哈密尔顿图求解和 TSP |
 
 ## 快速运行
 
-目标环境为 WSL Ubuntu 26.04，使用 GCC、GNU Make、GNU Binutils 和 Bash。核心库仅依赖 C++ 标准库。若缺少工具，在 Ubuntu 下执行 `sudo apt update && sudo apt install build-essential git`。
+目标环境为 WSL Ubuntu 26.04，使用 GCC、GNU Make、GNU Binutils 和 Bash，命令行测试还使用 awk 和 diff。核心库仅依赖 C++ 标准库。若缺少工具，在 Ubuntu 下执行 `sudo apt update && sudo apt install build-essential git mawk diffutils`。
 
 从仓库根目录运行以下命令。`run.sh` 会自动增量构建，可以直接用于验收。
 
@@ -15,7 +21,7 @@
 ./run.sh degrees < examples/undirected.in
 ```
 
-第一条命令列出下表中的四个命令名，每行一个。第二条命令读取两条平行边 `(0,1)`、一个自环 `(1,1)` 和孤立点 2，输出应与 [undirected.out](examples/undirected.out) 一致。
+第一条命令列出所有命令名，每行一个。第二条命令读取两条平行边 `(0,1)`、一个自环 `(1,1)` 和孤立点 2，输出应与 [undirected.out](examples/undirected.out) 一致。
 
 ```text
 0 2
@@ -30,12 +36,16 @@
 ./run.sh degrees --help
 ```
 
-通用格式为 `./run.sh <命令> [--directed] [--weighted] < 文件`。也可使用管道。四个命令都支持以下约定。
+通用格式为 `./run.sh <命令> [参数] < 文件`。也可使用管道。每次读取一个用例，参数可交换顺序，每个参数至多出现一次。
 
-- 默认无向、无权。`--directed` 指定有向图，`--weighted` 指定赋权图，两个开关可以组合，每个至多出现一次。
+- 默认无向、无权。`--directed` 指定有向图，`--weighted` 指定赋权图，可用的开关以各命令的 `--help` 为准。
 - 首行是非负十进制整数 `n m`，随后恰好 `m` 行边。无权边写 `u v`，赋权边写 `u v w`。字段用空白分隔，允许行尾和文件末尾空白。缺字段、多字段、边表中的空行、多余数据和越界整数均报错。
 - 顶点从 0 到 `n-1`，边按输入顺序从 0 到 `m-1`。`n` 和 `m` 均不超过 `INT_MAX`，实际规模受可用内存限制。权值为有符号 `long long`，可为零或负数。允许自环、重边和孤立点。
-- 结果是精确值。判定输出 `YES` 或 `NO`。度数按顶点编号升序输出，字段用单个空格分隔，每行以换行结束。零图 `0 0` 的度数输出为零行，两个存在性判定为 `NO`，简单图判定为 `YES`。
+- 结果是精确值。判定输出 `YES` 或 `NO`。字段用单个空格分隔，每行以换行结束。
+
+### 第一章 图的基本概念
+
+以下四个命令均支持 `[--directed] [--weighted]`，两个开关可以组合。度数按顶点编号升序输出。零图 `0 0` 的度数输出为零行，两个存在性判定为 `NO`，简单图判定为 `YES`。
 
 | 命令 | 库接口（`g` 为 `const ps3::Graph&`） | 输出 | 计算时间 | 额外空间 |
 | --- | --- | --- | --- | --- |
@@ -70,13 +80,153 @@ printf '2 2\n0 1\n1 0\n' | ./run.sh is-simple --directed
 3 0 0 0
 ```
 
-### 错误和退出码
+### 第二章 连通和遍历
+
+[遍历接口](include/ps3/traversal.h)和[欧拉迹接口](include/ps3/euler.h)都在 `ps3` 命名空间中。以下两章只接收**无向图**。除 `bfs` 和 `shortest-path` 只接收无权图外，均可加 `--weighted` 读取赋权边并忽略权值。所有算法均给出精确结果，只读原图，允许自环、重边、孤立点和多个连通分支。
+
+以下示例共用 [traversal.in](examples/traversal.in)。顶点 0、1、2、3 构成一个四边形，边 0 连接 0 和 4，顶点 5 孤立。序列在一行内用单个空格分隔，空序列输出一个空行。顶点参数 `S`、`T` 是合法的十进制顶点编号。零图没有合法起点。
+
+#### DFS、DFSCV 和 BFS
+
+本表每项最坏时间为 O(n+m)，额外空间为 O(n)，包含库返回的结果。父顶点、分支号和距离等数组都按原顶点编号索引。
+
+| 命令和必需参数 | C++ 接口 | 标准输出 |
+| --- | --- | --- |
+| `dfs --source S` | `dfs(g,S).order` | 从 S 出发的 DFS 访问序列，仅含可达顶点 |
+| `is-connected` | `is_connected(g)` | 全图是否连通，零图为 `NO` |
+| `connected --source S --target T` | `connected(g,S,T)` | S、T 是否连通，S=T 时为 `YES` |
+| `components` | `dfs(g)` | 每行一个连通分支，按 DFS 访问顺序输出其中的顶点，零图为零行 |
+| `cut-vertices` | `dfscv(g).cut_vertices` | 割点编号，升序 |
+| `cut-edges` | `dfscv(g).cut_edges` | 割边的原边号，按 DFS 回溯时发现的顺序 |
+| `bfs --source S` | `bfs(g,S).distance` | 逐行输出 `顶点编号 距离`，按编号升序，不可达为 `INF` |
+| `shortest-path --source S --target T` | `bfs(g,S).path_to(T)` | 一条最短路的顶点序列，含两端。S=T 时仅输出 S，不可达为 `INF` |
+
+**DFS（算法 2.1）**　每次从新根出发恰好访问其所在分支。全图版按顶点编号从小到大选取尚未访问的根，单源版只选 S。两者都按加边顺序扫描邻接表，用显式栈模拟递归。`DFSResult` 提供 `order`、`parent`、`component` 和 `component_count`。根和未访问顶点的父顶点为 -1，已访问分支从 0 编号，未访问顶点的分支号为 -1。批量判断两点是否连通时，可先算一次 `dfs(g)`，再比较分支号。
+
+```bash
+./run.sh dfs --source 0 < examples/traversal.in                   # 0 4 1 2 3
+./run.sh is-connected < examples/traversal.in                    # NO
+./run.sh connected --source 0 --target 4 < examples/traversal.in # YES
+./run.sh components < examples/traversal.in
+```
+
+最后一条命令输出两个分支，孤立点也自成一个分支。
+
+```text
+0 4 1 2 3
+5
+```
+
+**DFSCV（算法 2.2，推广到非连通图并求割边）**　一次调用返回 `CutResult` 的两个数组。每棵 DFS 树的根有至少两个孩子时才是割点。非根 u 有孩子 v 满足 `low[v] >= dfn[u]` 时，删除 u 会隔开 v 的子树。树边 (u,v) 是割边要求更严格的 `low[v] > dfn[u]`。扫描邻接表时只跳过父边，平行边仍能回到父顶点。例如仅有两条 0 和 1 之间的平行边时，删除任何一条都不会使图断开。
+
+```bash
+./run.sh cut-vertices < examples/traversal.in     # 0
+./run.sh cut-edges < examples/traversal.in        # 0
+printf '2 2\n0 1\n1 0\n' | ./run.sh cut-edges   # 一个空行
+```
+
+**BFS（算法 2.3）**　按距离分层入队，首次发现时确定最短距离，以边数计。`BFSResult` 保存访问序列 `order`、可选距离 `distance`、父顶点 `parent` 和父边 `parent_edge`。起点和不可达点没有父顶点及父边，均记为 -1。不可达点的距离和路径均为 `std::nullopt`。有多条最短路时，按加边顺序保留首次到达的那条。已有结果上调用 `path_to(T)` 所需时间和额外空间与路径顶点数成正比，不可达时为 O(1)。
+
+```bash
+./run.sh shortest-path --source 4 --target 2 < examples/traversal.in # 4 0 1 2
+./run.sh shortest-path --source 0 --target 5 < examples/traversal.in # INF
+./run.sh bfs --source 0 < examples/traversal.in
+```
+
+最后一条命令的输出见 [traversal_bfs.out](examples/traversal_bfs.out)。
+
+```text
+0 0
+1 1
+2 2
+3 1
+4 1
+5 INF
+```
+
+### 第三章 圈和遍历
+
+#### 树、森林和 DFSBpt
+
+本表每项最坏时间为 O(n+m)，额外空间为 O(n)。
+
+| 命令 | C++ 接口 | 标准输出 |
+| --- | --- | --- |
+| `is-tree` | `is_tree(g)` | 是否为树 |
+| `is-forest` | `is_forest(g)` | 是否为森林 |
+| `is-bipartite` | `is_bipartite(g)` | 是否为二分图 |
+| `bipartition` | `dfsbpt(g)` | 分两行按编号升序输出 X、Y，无解为 `NO_SOLUTION` |
+
+**树和森林（练习 3.8、3.9）**　复用 DFS 统计连通分支数 k。每个分支至少有其顶点数减一条边，故森林恰好满足 m=n−k，树还要求 k=1。零图是森林，单个孤立点也是树。自环或两条平行边都会形成圈。
+
+**DFSBpt（算法 3.1）**　复用 DFS 森林，每个根放入 X，子顶点放入父顶点的另一部分，最后检查所有边是否都跨越两部分。自环必然冲突，平行边不影响判定。成功时返回 `std::optional<std::vector<int>>` 中的分组数组，0 表示 X，1 表示 Y，失败返回 `std::nullopt`。孤立点在 X 中，零图的二划分为两个空行。
+
+```bash
+printf '3 2\n0 1\n1 2\n' | ./run.sh is-tree      # YES
+printf '4 2\n0 1\n1 2\n' | ./run.sh is-forest    # YES
+./run.sh is-bipartite < examples/traversal.in     # YES
+./run.sh bipartition < examples/undirected.in     # NO_SOLUTION（有自环）
+./run.sh bipartition < examples/traversal.in
+```
+
+最后一条命令输出以下二划分。
+
+```text
+0 2 5
+1 3 4
+```
+
+#### 欧拉迹和欧拉回路
+
+| 命令 | C++ 接口 | 标准输出 | 最坏时间 | 额外空间 |
+| --- | --- | --- | --- | --- |
+| `has-euler-trail` | `has_euler_trail(g)` | 是否存在欧拉迹，含回路 | O(n+m) | O(n) |
+| `has-euler-circuit` | `has_euler_circuit(g)` | 是否存在欧拉回路 | O(n+m) | O(n) |
+| `fleury [--circuit]` | `fleury(g, require_circuit)` | 顶点、边号各一行，或 `NO_SOLUTION` | O(n+m(n+m)) | O(n+m) |
+| `hierholzer [--circuit]` | `hierholzer(g, require_circuit)` | 同上 | O(n+m) | O(n+m) |
+
+两种构造均返回 `std::optional<Trail>`。默认 `require_circuit=false`，加 `--circuit` 对应传入 `true`，仅接受闭迹。无解返回 `std::nullopt`。成功时第一行是 `vertices` 的 m+1 个顶点，第二行是 `edges` 的 m 个原边号。每个边号恰出现一次，第 i 条边连接相邻的第 i、i+1 个顶点。重边各有独立边号，自环只走一次。
+
+- 有边时，所有非孤立点须在同一连通分支内。恰有两个奇度顶点时从其中一个出发，得到开迹。没有奇度顶点时从非孤立点出发，得到回路。其他情况无解。
+- 零图没有起点，两项判定均为 `NO`。有顶点但无边时，两项均为 `YES`，构造返回顶点 0 和空边序列。
+- **弗勒里算法（算法 3.2）** 每走一步都在剩余图上复用 DFSCV，优先走非割边。适合小图和课堂演示。
+- **希尔霍尔策算法（算法 3.3）** 用栈和每个顶点的邻接表游标，回溯时逆序记录顶点和入边，实现闭迹拼接。每个邻接项至多扫描一次，大图优先使用。
+
+```bash
+./run.sh has-euler-trail < examples/traversal.in      # YES
+./run.sh has-euler-circuit < examples/traversal.in    # NO
+./run.sh fleury --circuit < examples/traversal.in     # NO_SOLUTION
+./run.sh fleury < examples/traversal.in
+./run.sh hierholzer < examples/traversal.in
+```
+
+最后两条命令各输出一条欧拉迹。以下为一种合法解。若从 0 出发就走边 0 到 4，会提前走到尽头，因此先绕四边形再到 4。
+
+```text
+0 1 2 3 0 4
+1 2 3 4 0
+```
+
+[回路用例](examples/circuit.in) 含两条平行边、一个自环和两个孤立点。
+
+```bash
+./run.sh hierholzer --circuit < examples/circuit.in
+```
+
+一种合法输出如下。验收时应检查相邻顶点、边号覆盖以及是否闭合，允许不同的合法顺序。
+
+```text
+1 2 1 1
+0 1 2
+```
+
+## 错误和退出码
 
 标准输出只含结果、帮助或命令列表。构建日志和错误诊断写入标准错误。输入或计算出错时不输出部分解。脚本从自身所在目录构建项目，输入文件路径由调用者所在目录解析。
 
 | 退出码 | 含义 |
 | --- | --- |
-| `0` | 正常返回，包括判定为 `NO`。后续算法的无解 `NO_SOLUTION` 和不可达 `INF` 也属于正常结果 |
+| `0` | 正常返回，包括判定为 `NO`。构造无解 `NO_SOLUTION` 和不可达 `INF` 也属于正常结果 |
 | `1` | 未知命令、非法或重复参数、输入格式错误、编号越界、图类型或算法前提不符 |
 | `2` | 构建失败、计算溢出或其他执行错误 |
 
@@ -110,12 +260,12 @@ make debug
 ```
 
 - `make clean` 仅清理 `build/`。`make` 生成 `build/libps3.a` 和 `build/graph_cli`。两者均支持增量构建，修改头文件会重编译受影响的文件。
-- `make test` 自动构建并运行 `build/test_runner` 和 [命令行测试](tests/cli.sh)，任一失败返回非零。测试覆盖图结构、重复调用、整数边界、输入校验、输出和退出码，也会从其他目录调用 `run.sh` 并模拟构建失败。
+- `make test` 自动构建并运行 `build/test_runner` 和 [命令行测试](tests/cli.sh)，任一失败返回非零。测试覆盖图结构、重复调用、整数边界、输入校验、输出和退出码，也会从其他目录调用 `run.sh` 并模拟构建失败。[遍历测试](tests/traversal/)包括十万顶点长链、欧拉迹合法性检查，并穷举了所有五顶点简单图及允许自环、每对端点至多两条边的三顶点图，核对连通分支、割点、割边和二划分。
 - `make debug` 在 `build/debug/` 生成带调试信息和标准库断言的静态库、CLI 和测试程序，与默认构建分开。
 
 ## 在 C++ 中使用
 
-包含 [ps3/ps3.h](include/ps3/ps3.h) 即可访问公共接口。从根目录运行以下完整示例，预期输出 `4 1`，分别表示顶点 1 的度和存在重边。
+包含 [ps3/ps3.h](include/ps3/ps3.h) 即可访问公共接口。从根目录运行以下完整示例，预期输出两行。第一行 `4 1` 表示顶点 1 的度和存在重边。第二行 `1 0 3` 分别为到顶点 1 的距离、割边数和欧拉回路边数。
 
 ```bash
 make
@@ -129,6 +279,12 @@ int main() {
     g.add_edge(1, 0);
     g.add_edge(1, 1);
     std::cout << g.degree(1) << ' ' << ps3::has_parallel_edges(g) << '\n';
+    const auto search = ps3::bfs(g, 0);
+    const auto cuts = ps3::dfscv(g);
+    const auto circuit = ps3::hierholzer(g, true);
+    if (!search.distance[1] || !circuit) return 1;
+    std::cout << *search.distance[1] << ' ' << cuts.cut_edges.size()
+              << ' ' << circuit->edges.size() << '\n';
 }
 CPP
 g++ -std=c++20 -Iinclude build/example.cpp build/libps3.a -o build/example
