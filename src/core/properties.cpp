@@ -1,31 +1,25 @@
 #include "ps3/properties.h"
 
+#include <utility>
 #include <vector>
 
 namespace ps3 {
 
 bool has_self_loop(const Graph& graph) {
     for (const auto& edge : graph.edges()) {
-        if (edge.u == edge.v) {
-            return true;
-        }
+        if (edge.u == edge.v) return true;
     }
     return false;
 }
 
 bool has_parallel_edges(const Graph& graph) {
-    // 用当前顶点 u 标记本轮已访问的邻点，避免每轮清空整个数组。
-    struct Visit {
-        VertexId from = INVALID_VERTEX;
-        EdgeId id = INVALID_EDGE;
-    };
-    std::vector<Visit> last(graph.vertex_count());
+    // last[v] 记录上一次从哪个顶点、沿哪条边访问 v。
+    std::vector<std::pair<VertexId, EdgeId>> last(graph.vertex_count(), {INVALID_VERTEX, INVALID_EDGE});
     for (VertexId u = 0; u < graph.vertex_count(); ++u) {
-        for (const auto& [v, id] : graph.adj(u)) {
-            // 同一条无向自环有两个邻接项，只有不同边号才算重边。
-            if (last[v].from == u && last[v].id != id) {
-                return true;
-            }
+        for (auto [v, id] : graph.adj(u)) {
+            const auto [from, prev] = last[v];
+            // 同一条无向自环的两个邻接项共用边号。
+            if (from == u && prev != id) return true;
             last[v] = {u, id};
         }
     }

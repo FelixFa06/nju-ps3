@@ -101,7 +101,7 @@ printf '2 2\n0 1\n1 0\n' | ./run.sh is-simple --directed
 | `bfs --source S` | `bfs(g,S).distance` | 逐行输出 `顶点编号 距离`，按编号升序，不可达为 `INF` |
 | `shortest-path --source S --target T` | `bfs(g,S).path_to(T)` | 一条最短路的顶点序列，含两端。S=T 时仅输出 S，不可达为 `INF` |
 
-**DFS（算法 2.1）**　每次从新根出发恰好访问其所在分支。全图版按顶点编号从小到大选取尚未访问的根，单源版只选 S。两者都按加边顺序扫描邻接表，用显式栈模拟递归。`DFSResult` 提供 `order`、`parent`、`component` 和 `component_count`。根和未访问顶点的父顶点为 -1，已访问分支从 0 编号，未访问顶点的分支号为 -1。批量判断两点是否连通时，可先算一次 `dfs(g)`，再比较分支号。
+**DFS（算法 2.1）**　每次从新根出发恰好访问其所在分支。全图版按顶点编号从小到大选取尚未访问的根，单源版只选 S。两者都按加边顺序扫描邻接表，用 `next[u]` 记住下次扫描的位置，沿父顶点回溯。`DFSResult` 提供 `order`、`parent`、`component` 和 `component_count`。根和未访问顶点的父顶点为 -1，已访问分支从 0 编号，未访问顶点的分支号为 -1。批量判断两点是否连通时，可先算一次 `dfs(g)`，再比较分支号。
 
 ```bash
 ./run.sh dfs --source 0 < examples/traversal.in                   # 0 4 1 2 3
@@ -157,7 +157,7 @@ printf '2 2\n0 1\n1 0\n' | ./run.sh cut-edges   # 一个空行
 | `is-bipartite` | `is_bipartite(g)` | 是否为二分图 |
 | `bipartition` | `dfsbpt(g)` | 分两行按编号升序输出 X、Y，无解为 `NO_SOLUTION` |
 
-**树和森林（练习 3.8、3.9）**　复用 DFS 统计连通分支数 k。每个分支至少有其顶点数减一条边，故森林恰好满足 m=n−k，树还要求 k=1。零图是森林，单个孤立点也是树。自环或两条平行边都会形成圈。
+**树和森林（练习 3.8、3.9）**　每个分支至少有其顶点数减一条边。判断森林时，用 DFS 统计连通分支数 k，检查 m=n−k。判断树时，先检查 m=n−1，满足后再判断连通性。零图是森林，单个孤立点也是树。自环或两条平行边都会形成圈。
 
 **DFSBpt（算法 3.1）**　复用 DFS 森林，每个根放入 X，子顶点放入父顶点的另一部分，最后检查所有边是否都跨越两部分。自环必然冲突，平行边不影响判定。成功时返回 `std::optional<std::vector<int>>` 中的分组数组，0 表示 X，1 表示 Y，失败返回 `std::nullopt`。孤立点在 X 中，零图的二划分为两个空行。
 

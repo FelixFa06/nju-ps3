@@ -1,7 +1,5 @@
 #include "internal.h"
 
-#include <algorithm>
-
 namespace ps3 {
 
 BFSResult bfs(const Graph& g, VertexId source) {
@@ -30,12 +28,13 @@ BFSResult bfs(const Graph& g, VertexId source) {
 }
 
 std::optional<std::vector<VertexId>> BFSResult::path_to(VertexId target) const {
-    if (!distance.at(target)) return std::nullopt;
-    std::vector<VertexId> path;
+    const auto d = distance.at(target);
+    if (!d) return std::nullopt;
+    // 最短路上每个顶点到起点的距离就是它在路径中的下标。
+    std::vector<VertexId> path(*d + 1);
     for (auto v = target; v != INVALID_VERTEX; v = parent[v]) {
-        path.push_back(v);
+        path[*distance[v]] = v;
     }
-    std::reverse(path.begin(), path.end());
     return path;
 }
 

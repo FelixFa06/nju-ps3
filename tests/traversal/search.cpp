@@ -81,14 +81,18 @@ TEST(cuts_in_multiple_components) {
     CHECK(dfscv(g).cut_edges == cuts.cut_edges && g.edge_count() == 7);
 }
 
-TEST(long_path_uses_explicit_stacks) {
+TEST(long_path) {
     constexpr int n = 100000;
     Graph g(n);
     for (int u = 1; u < n; ++u) g.add_edge(u - 1, u);
     const auto cuts = dfscv(g);
     CHECK(cuts.cut_vertices.size() == n - 2 && cuts.cut_edges.size() == n - 1);
     CHECK(is_tree(g) && is_bipartite(g));
-    CHECK(bfs(g, n - 1).distance[0] == n - 1);
+    const auto search = bfs(g, n - 1);
+    CHECK(search.distance[0] == n - 1);
+    const auto path = search.path_to(0);
+    CHECK(path && path->size() == n);
+    for (int i = 0; i < n; ++i) CHECK((*path)[i] == n - 1 - i);
     CHECK(hierholzer(g).value().vertices.size() == n);
 }
 
@@ -100,6 +104,7 @@ TEST(traversal_graph_types) {
     CHECK_THROWS(bfs(d, 0), std::invalid_argument);
     CHECK_THROWS(dfsbpt(d), std::invalid_argument);
     CHECK_THROWS(is_tree(d), std::invalid_argument);
+    CHECK_THROWS(is_tree(Graph(3, Direction::Directed)), std::invalid_argument);
     CHECK_THROWS(is_forest(d), std::invalid_argument);
     CHECK_THROWS(fleury(d), std::invalid_argument);
     CHECK_THROWS(hierholzer(d), std::invalid_argument);
