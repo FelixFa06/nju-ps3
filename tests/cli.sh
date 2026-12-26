@@ -34,7 +34,7 @@ reject() {
 while read -r command; do
     "$cli" "$command" --help </dev/null | grep -F -- "$command" >/dev/null
 done <"$tmp/list"
-for command in degrees has-self-loop has-parallel-edges is-simple blocks; do
+for command in degrees has-self-loop has-parallel-edges is-simple blocks hungarian hopcroft-karp blossom; do
     grep -Fx "$command" "$tmp/list" >/dev/null
 done
 
@@ -158,6 +158,39 @@ expect $'2 0 1 1 0\n2 0 2 1 1\n' blocks <<< $'3 2\n0 1\n0 2'
 reject blocks --directed <examples/blocks.in
 reject blocks --source 0 <examples/blocks.in
 reject blocks <<< $'3 2\n0 1\n2 2'
+
+# 第五章。按原边号检查匹配数和端点互异，不要求各算法选中相同的边。
+check_matching() {
+    local file=$1 best=$2 method=$3
+    "$cli" "$method" <"$file" >"$tmp/out" 2>"$tmp/err" || fail "$method"
+    [[ ! -s $tmp/err ]] || fail "$method"
+    awk -v best="$best" '
+        NR == FNR && FNR == 1 { next }
+        NR == FNR { a[FNR-2]=$1; b[FNR-2]=$2; next }
+        FNR == 1 { if (NF != 1 || $1 != best) exit 1 }
+        FNR == 2 {
+            if (NF != best) exit 1
+            for (i=1; i<=NF; ++i) {
+                e=$i
+                if (!(e in a) || used[a[e]]++ || used[b[e]]++) exit 1
+            }
+        }
+        END { if (FNR != 2) exit 1 }
+    ' "$file" "$tmp/out" || fail "$method"
+    ((++count))
+}
+
+for method in hungarian hopcroft-karp blossom; do
+    check_matching examples/matching.in 3 "$method"
+    expect $'0\n\n' "$method" <<< '0 0'
+    expect $'0\n\n' "$method" <<< '3 0'
+    expect $'2\n1 2\n' "$method" --weighted <<< $'4 3\n0 2 99\n0 3 -1\n1 2 -1'
+    reject "$method" --directed <examples/matching.in
+    reject "$method" <examples/undirected.in
+done
+reject hungarian <examples/blossom.in
+reject hopcroft-karp <examples/blossom.in
+check_matching examples/blossom.in 6 blossom
 
 # 从项目外运行脚本，确认构建不吞输入，脚本透传参数和退出码。
 unset MAKEFLAGS MFLAGS

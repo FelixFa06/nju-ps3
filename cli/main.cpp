@@ -35,6 +35,9 @@ constexpr Command commands[] = {
     {"has-euler-circuit", undirected_flags, "判定是否有欧拉回路", check_euler_circuit},
     {"fleury", euler_flags, "弗勒里法输出顶点、边号两行，--circuit 只求回路", run_fleury},
     {"hierholzer", euler_flags, "希尔霍尔策法输出顶点、边号两行，--circuit 只求回路", run_hierholzer},
+    {"hungarian", undirected_flags, "匈牙利算法求二分图最大匹配，分两行输出匹配数和原边号，忽略权值", run_hungarian},
+    {"hopcroft-karp", undirected_flags, "HK 算法求二分图最大匹配，分两行输出匹配数和原边号，忽略权值", run_hopcroft_karp},
+    {"blossom", undirected_flags, "花算法求无自环图最大匹配，分两行输出匹配数和原边号，忽略权值", run_blossom},
 };
 
 void dispatch(Arguments args, std::istream& input, std::ostream& output) {

@@ -41,6 +41,10 @@ Handler check_euler_circuit;
 Handler run_fleury;
 Handler run_hierholzer;
 
+Handler run_hungarian;
+Handler run_hopcroft_karp;
+Handler run_blossom;
+
 }  // namespace ps3::cli
 
 #endif  // PS3_CLI_COMMANDS_H
