@@ -34,7 +34,8 @@ reject() {
 while read -r command; do
     "$cli" "$command" --help </dev/null | grep -F -- "$command" >/dev/null
 done <"$tmp/list"
-for command in degrees has-self-loop has-parallel-edges is-simple blocks hungarian hopcroft-karp blossom; do
+for command in degrees has-self-loop has-parallel-edges is-simple blocks hungarian hopcroft-karp blossom \
+    bellman-ford dag-shortest-paths dijkstra floyd-warshall johnson; do
     grep -Fx "$command" "$tmp/list" >/dev/null
 done
 
@@ -70,7 +71,7 @@ for weight in '' '+-1' '1.5' '2 3' '9223372036854775808' '-9223372036854775809';
     reject degrees --weighted <<< $'1 1\n0 0 '"$weight"
 done
 
-# 第二、三章的命令。
+# 3-2 和 3-3 的命令。
 expect $'0 4 1 2 3\n' dfs --source 0 <examples/traversal.in
 expect $'0 4 1 2 3\n5\n' components <examples/traversal.in
 expect '' components <<< '0 0'
@@ -150,7 +151,7 @@ reject components --directed <examples/traversal.in
 reject is-tree --weighted --weighted <<< '1 0'
 reject cut-edges --circuit <examples/traversal.in
 
-# 第四章。孤立点没有边，自环出现在已完成的分支之后也不能输出部分结果。
+# 3-4 连通度。孤立点没有边，自环出现在已完成的分支之后也不能输出部分结果。
 expect '' blocks <<< '0 0'
 expect $'1 0 0\n1 1 0\n' blocks <<< '2 0'
 expect $'2 1 0 2 1 0\n' blocks --weighted <<< $'2 2\n0 1 -1\n1 0 0'
@@ -159,7 +160,7 @@ reject blocks --directed <examples/blocks.in
 reject blocks --source 0 <examples/blocks.in
 reject blocks <<< $'3 2\n0 1\n2 2'
 
-# 第五章。按原边号检查匹配数和端点互异，不要求各算法选中相同的边。
+# 3-5 匹配。按原边号检查匹配数和端点互异，不要求各算法选中相同的边。
 check_matching() {
     local file=$1 best=$2 method=$3
     "$cli" "$method" <"$file" >"$tmp/out" 2>"$tmp/err" || fail "$method"
@@ -191,6 +192,44 @@ done
 reject hungarian <examples/blossom.in
 reject hopcroft-karp <examples/blossom.in
 check_matching examples/blossom.in 6 blossom
+
+# 3-6 单源最短路。允许参数换序，负圈判定范围限于源点可达的部分。
+for method in bellman-ford dag-shortest-paths; do
+    expect $'0 0\n1 2\n2 -1\n3 -1\n4 INF\n' "$method" --directed --source 0 --weighted <examples/shortest_paths.in
+done
+expect $'0 0\n1 2\n2 2\n' dijkstra --source 0 --weighted <<< $'3 3\n0 2 5\n0 1 2\n1 2 0'
+expect $'0 INF\n1 INF\n2 INF\n3 0\n' bellman-ford --directed --weighted --source 3 <examples/directed_weighted.in
+expect $'NEGATIVE_CYCLE\n' bellman-ford --source 2 --weighted --directed <examples/directed_weighted.in
+expect $'NEGATIVE_CYCLE\n' bellman-ford --weighted --source 0 <<< $'2 1\n0 1 -2'
+for method in bellman-ford dag-shortest-paths dijkstra; do
+    expect $'0 INF\n1 0\n2 1\n' "$method" --directed --source 1 <<< $'3 2\n0 1\n1 2'
+    reject "$method" --directed <<< '1 0'
+    reject "$method" --source 0 --directed --source 0 <<< '1 0'
+    reject "$method" --directed --source 0 <<< '0 0'
+    reject "$method" --directed --source 0a <<< '1 0'
+done
+reject dijkstra --source 0 --directed --weighted <examples/shortest_paths.in
+reject dag-shortest-paths --source 0 <<< '2 0'
+reject dag-shortest-paths --source 0 --directed <<< $'2 1\n1 1'
+
+# 3-7 多源最短路。任意分支的负圈都应报告，零图输出零行。
+for method in floyd-warshall johnson; do
+    expect '' "$method" <<< '0 0'
+    expect $'0 1\n1 0\n' "$method" <<< $'2 1\n1 0'
+    expect "$(cat examples/shortest_paths.out)"$'\n' "$method" --weighted --directed <examples/shortest_paths.in
+    expect $'NEGATIVE_CYCLE\n' "$method" --weighted --directed <examples/directed_weighted.in
+    reject "$method" --source 0 <<< '1 0'
+done
+
+# 距离越界时不得打印部分结果，区别于非法输入和负圈。
+for method in bellman-ford dag-shortest-paths dijkstra floyd-warshall johnson; do
+    args=(--directed --weighted)
+    if [[ $method != floyd-warshall && $method != johnson ]]; then args+=(--source 0); fi
+    status=0
+    "$cli" "$method" "${args[@]}" <<< $'3 2\n0 1 9223372036854775807\n1 2 1' >"$tmp/out" 2>"$tmp/err" || status=$?
+    [[ $status == 2 && ! -s $tmp/out && -s $tmp/err ]] || fail "$method 距离溢出"
+    ((++count))
+done
 
 # 从项目外运行脚本，确认构建不吞输入，脚本透传参数和退出码。
 unset MAKEFLAGS MFLAGS

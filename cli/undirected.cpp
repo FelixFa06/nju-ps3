@@ -1,6 +1,5 @@
 #include "undirected.h"
 
-#include <charconv>
 #include <ostream>
 #include <stdexcept>
 #include <string>
@@ -21,12 +20,7 @@ Options parse(Arguments args, Parameters params) {
             if (id != INVALID_VERTEX || ++i == args.size()) {
                 throw std::invalid_argument("重复参数或缺少编号 " + std::string(flag));
             }
-            const auto token = args[i];
-            const auto end = token.data() + token.size();
-            const auto result = std::from_chars(token.data(), end, id);
-            if (result.ec != std::errc{} || result.ptr != end || id < 0) {
-                throw std::invalid_argument("顶点编号必须为非负整数");
-            }
+            id = parse_vertex(args[i]);
         } else {
             throw std::invalid_argument("不支持或重复的参数 " + std::string(flag));
         }

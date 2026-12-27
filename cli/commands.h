@@ -45,6 +45,12 @@ Handler run_hungarian;
 Handler run_hopcroft_karp;
 Handler run_blossom;
 
+Handler run_bellman_ford;
+Handler run_dag_shortest_paths;
+Handler run_dijkstra;
+Handler run_floyd_warshall;
+Handler run_johnson;
+
 }  // namespace ps3::cli
 
 #endif  // PS3_CLI_COMMANDS_H

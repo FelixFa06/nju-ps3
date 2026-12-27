@@ -13,6 +13,7 @@ namespace {
 constexpr std::string_view graph_flags = "[--directed] [--weighted]";
 constexpr std::string_view undirected_flags = "[--weighted]";
 constexpr std::string_view euler_flags = "[--weighted] [--circuit]";
+constexpr std::string_view source_flags = "--source S [--directed] [--weighted]";
 constexpr Command commands[] = {
     {"degrees", graph_flags, "逐行输出顶点编号、总度，有向图再输出出度、入度", degrees},
     {"has-self-loop", graph_flags, "判定是否存在自环", check_self_loop},
@@ -38,6 +39,11 @@ constexpr Command commands[] = {
     {"hungarian", undirected_flags, "匈牙利算法求二分图最大匹配，分两行输出匹配数和原边号，忽略权值", run_hungarian},
     {"hopcroft-karp", undirected_flags, "HK 算法求二分图最大匹配，分两行输出匹配数和原边号，忽略权值", run_hopcroft_karp},
     {"blossom", undirected_flags, "花算法求无自环图最大匹配，分两行输出匹配数和原边号，忽略权值", run_blossom},
+    {"bellman-ford", source_flags, "输出顶点编号和距离，源点可达负圈时输出 NEGATIVE_CYCLE", run_bellman_ford},
+    {"dag-shortest-paths", "--source S --directed [--weighted]", "仅限有向无圈图，输出顶点编号和距离", run_dag_shortest_paths},
+    {"dijkstra", source_flags, "要求非负权，输出顶点编号和距离", run_dijkstra},
+    {"floyd-warshall", graph_flags, "输出距离矩阵，有负圈时输出 NEGATIVE_CYCLE", run_floyd_warshall},
+    {"johnson", graph_flags, "输出距离矩阵，有负圈时输出 NEGATIVE_CYCLE", run_johnson},
 };
 
 void dispatch(Arguments args, std::istream& input, std::ostream& output) {

@@ -7,17 +7,32 @@
 
 namespace ps3::cli {
 
-GraphOptions parse_graph_options(Arguments args) {
+VertexId parse_vertex(std::string_view token) {
+    VertexId id;
+    const auto end = token.data() + token.size();
+    const auto result = std::from_chars(token.data(), end, id);
+    if (result.ec != std::errc{} || result.ptr != end || id < 0) {
+        throw std::invalid_argument("顶点编号必须为非负整数");
+    }
+    return id;
+}
+
+GraphOptions parse_graph_options(Arguments args, VertexId* source) {
     GraphOptions options;
-    for (auto arg : args) {
+    if (source) *source = INVALID_VERTEX;
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        const auto arg = args[i];
         if (arg == "--directed" && options.direction == Direction::Undirected) {
             options.direction = Direction::Directed;
         } else if (arg == "--weighted" && options.mode == WeightMode::Unweighted) {
             options.mode = WeightMode::Weighted;
+        } else if (arg == "--source" && source && *source == INVALID_VERTEX && i + 1 < args.size()) {
+            *source = parse_vertex(args[++i]);
         } else {
             throw std::invalid_argument("未知或重复的参数 " + std::string(arg));
         }
     }
+    if (source && *source == INVALID_VERTEX) throw std::invalid_argument("缺少 --source");
     return options;
 }
 
