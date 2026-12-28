@@ -35,7 +35,8 @@ while read -r command; do
     "$cli" "$command" --help </dev/null | grep -F -- "$command" >/dev/null
 done <"$tmp/list"
 for command in degrees has-self-loop has-parallel-edges is-simple blocks hungarian hopcroft-karp blossom \
-    bellman-ford dag-shortest-paths dijkstra floyd-warshall johnson; do
+    bellman-ford dag-shortest-paths dijkstra floyd-warshall johnson \
+    prim kruskal edmonds-johnson scc is-strongly-connected strong-orientation; do
     grep -Fx "$command" "$tmp/list" >/dev/null
 done
 
@@ -230,6 +231,82 @@ for method in bellman-ford dag-shortest-paths dijkstra floyd-warshall johnson; d
     [[ $status == 2 && ! -s $tmp/out && -s $tmp/err ]] || fail "$method 距离溢出"
     ((++count))
 done
+
+# 3-8 允许多解，按原边号核对树的连通性、邮递路线的闭合和覆盖，以及最优值。
+for method in prim kruskal; do
+    "$cli" "$method" --weighted <examples/mst.in >"$tmp/out" 2>"$tmp/err" || fail "$method"
+    [[ ! -s $tmp/err ]] || fail "$method"
+    awk '
+        NR == FNR && FNR == 1 { n=$1; for(i=0;i<n;i++) c[i]=i; next }
+        NR == FNR { a[FNR-2]=$1; b[FNR-2]=$2; w[FNR-2]=$3; next }
+        FNR == 1 { if (NF != 1 || $1 != 24) exit 1 }
+        FNR == 2 {
+            if (NF != n-1) exit 1
+            for(i=1;i<=NF;i++) {
+                e=$i; x=c[a[e]]; y=c[b[e]]
+                if (!(e in w) || x==y) exit 1
+                for(j=0;j<n;j++) if(c[j]==y) c[j]=x
+                sum+=w[e]
+            }
+        }
+        END { if (FNR != 2 || sum != 24) exit 1 }
+    ' examples/mst.in "$tmp/out" || fail "$method"
+    ((++count))
+    expect $'NO_SOLUTION\n' "$method" <<< '0 0'
+    expect $'NO_SOLUTION\n' "$method" <<< '3 0'
+    expect $'0\n\n' "$method" <<< '1 0'
+    expect $'-3\n1\n' "$method" --weighted <<< $'2 3\n0 1 8\n1 0 -3\n1 1 -4'
+    reject "$method" --directed <<< '1 0'
+done
+
+"$cli" edmonds-johnson --weighted <examples/postman.in >"$tmp/out" 2>"$tmp/err" || fail postman
+[[ ! -s $tmp/err ]] || fail postman
+awk '
+    NR == FNR && FNR == 1 { m=$2; next }
+    NR == FNR { a[FNR-2]=$1; b[FNR-2]=$2; w[FNR-2]=$3; next }
+    FNR == 1 { if (NF!=1 || $1!=40) exit 1 }
+    FNR == 2 { n=NF; if($1!=$NF) exit 1; for(i=1;i<=NF;i++) v[i]=$i }
+    FNR == 3 {
+        if (NF!=n-1) exit 1
+        for(i=1;i<=NF;i++) {
+            e=$i
+            if (!(e in w)) exit 1
+            if (!((a[e]==v[i] && b[e]==v[i+1]) || (a[e]==v[i+1] && b[e]==v[i]))) exit 1
+            used[e]=1; sum+=w[e]
+        }
+    }
+    END { if(FNR!=3 || sum!=40 || length(used)!=m) exit 1 }
+' examples/postman.in "$tmp/out" || fail postman
+((++count))
+expect $'0\n0\n\n' edmonds-johnson <<< '2 0'
+expect $'NO_SOLUTION\n' edmonds-johnson <<< '0 0'
+expect $'NO_SOLUTION\n' edmonds-johnson <<< $'4 2\n0 1\n2 3'
+reject edmonds-johnson --weighted <<< $'2 1\n0 1 -1'
+reject edmonds-johnson --directed <<< '2 0'
+for method in prim kruskal edmonds-johnson; do
+    status=0
+    "$cli" "$method" --weighted <<< $'3 2\n0 1 9223372036854775807\n1 2 1' >"$tmp/out" 2>"$tmp/err" || status=$?
+    [[ $status == 2 && ! -s $tmp/out && -s $tmp/err ]] || fail "$method 权和溢出"
+    ((++count))
+done
+
+# 3-9 分支按出栈次序输出。定向后的完整边表应能直接交给有向图命令。
+expect $'4\n3 1 0\n2\n' scc --directed <examples/scc.in
+expect $'NO\n' is-strongly-connected --directed <examples/scc.in
+expect '' scc --directed <<< '0 0'
+expect $'NO\n' is-strongly-connected --directed <<< '0 0'
+expect $'YES\n' is-strongly-connected --directed <<< '1 0'
+expect $'NO_SOLUTION\n' strong-orientation <<< '0 0'
+expect $'NO_SOLUTION\n' strong-orientation <<< $'3 2\n0 1\n1 2'
+expect $'1 0\n' strong-orientation <<< '1 0'
+reject scc <examples/scc.in
+reject is-strongly-connected <<< '1 0'
+reject strong-orientation --directed <examples/orientation.in
+"$cli" strong-orientation <examples/orientation.in >"$tmp/directed"
+expect $'YES\n' is-strongly-connected --directed <"$tmp/directed"
+"$cli" strong-orientation --weighted <<< $'2 2\n0 1 7\n0 1 -3' >"$tmp/directed"
+expect $'YES\n' is-strongly-connected --weighted --directed <"$tmp/directed"
+[[ $(cut -d ' ' -f 3 "$tmp/directed" | tail -2) == $'7\n-3' ]] || fail '定向保留原边权'
 
 # 从项目外运行脚本，确认构建不吞输入，脚本透传参数和退出码。
 unset MAKEFLAGS MFLAGS

@@ -39,4 +39,28 @@ void blocks(Arguments args, std::istream& input, std::ostream& out) {
     }
 }
 
+void run_scc(Arguments args, std::istream& input, std::ostream& out) {
+    const auto result = dfsscc(read_graph(input, parse_graph_options(args)));
+    for (const auto& group : result.components) print_sequence(out, group);
+}
+
+void check_strongly_connected(Arguments args, std::istream& input, std::ostream& out) {
+    const auto g = read_graph(input, parse_graph_options(args));
+    out << (is_strongly_connected(g) ? "YES\n" : "NO\n");
+}
+
+void run_strong_orientation(Arguments args, std::istream& input, std::ostream& out) {
+    const auto result = strong_orientation(read_undirected(args, input));
+    if (!result) {
+        out << "NO_SOLUTION\n";
+        return;
+    }
+    out << result->vertex_count() << ' ' << result->edge_count() << '\n';
+    for (const auto& e : result->edges()) {
+        out << e.u << ' ' << e.v;
+        if (result->is_weighted()) out << ' ' << e.weight;
+        out << '\n';
+    }
+}
+
 }  // namespace ps3::cli

@@ -9,7 +9,7 @@
 
 namespace ps3 {
 
-// 本模块仅用于无向图。除 BFS 要求无权外，其他算法忽略权值。
+// 本模块仅用于无向图。BFS 要求无权，邮递路线使用权值，其余忽略权值。
 struct DFSResult {
     std::vector<VertexId> order;
     std::vector<VertexId> parent;  // 根和未访问顶点为 INVALID_VERTEX。
@@ -48,6 +48,15 @@ bool has_euler_trail(const Graph& g);
 bool has_euler_circuit(const Graph& g);
 std::optional<Trail> fleury(const Graph& g, bool require_circuit = false);
 std::optional<Trail> hierholzer(const Graph& g, bool require_circuit = false);
+
+struct PostmanResult {
+    Cost cost;
+    std::vector<VertexId> vertices;
+    std::vector<EdgeId> edges;  // 按经过顺序列出原边号，允许重复。
+};
+
+// 非负权无向图的最优闭邮递路线。非孤立部分不连通或零图时返回 nullopt。
+std::optional<PostmanResult> edmonds_johnson(const Graph& g);
 
 }  // namespace ps3
 

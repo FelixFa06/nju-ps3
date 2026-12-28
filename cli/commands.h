@@ -28,6 +28,9 @@ Handler components;
 Handler cut_vertices;
 Handler cut_edges;
 Handler blocks;
+Handler run_scc;
+Handler check_strongly_connected;
+Handler run_strong_orientation;
 
 Handler run_dfs;
 Handler run_bfs;
@@ -40,6 +43,10 @@ Handler check_euler_trail;
 Handler check_euler_circuit;
 Handler run_fleury;
 Handler run_hierholzer;
+Handler run_edmonds_johnson;
+
+Handler run_prim;
+Handler run_kruskal;
 
 Handler run_hungarian;
 Handler run_hopcroft_karp;

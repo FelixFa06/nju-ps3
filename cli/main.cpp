@@ -44,6 +44,12 @@ constexpr Command commands[] = {
     {"dijkstra", source_flags, "要求非负权，输出顶点编号和距离", run_dijkstra},
     {"floyd-warshall", graph_flags, "输出距离矩阵，有负圈时输出 NEGATIVE_CYCLE", run_floyd_warshall},
     {"johnson", graph_flags, "输出距离矩阵，有负圈时输出 NEGATIVE_CYCLE", run_johnson},
+    {"prim", undirected_flags, "普里姆算法，输出最小生成树权和、原边号两行，无解为 NO_SOLUTION", run_prim},
+    {"kruskal", undirected_flags, "克鲁斯克尔算法，输出最小生成树权和、原边号两行，无解为 NO_SOLUTION", run_kruskal},
+    {"edmonds-johnson", undirected_flags, "非负权最优邮递路线，输出权和、顶点、原边号三行，无解为 NO_SOLUTION", run_edmonds_johnson},
+    {"scc", "--directed [--weighted]", "Tarjan 算法，每行输出一个强连通分支的顶点", run_scc},
+    {"is-strongly-connected", "--directed [--weighted]", "判定有向图是否强连通", check_strongly_connected},
+    {"strong-orientation", undirected_flags, "按原边号输出强连通定向的完整有向边表，无解为 NO_SOLUTION", run_strong_orientation},
 };
 
 void dispatch(Arguments args, std::istream& input, std::ostream& output) {

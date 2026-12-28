@@ -26,12 +26,13 @@
 
 ### 遍历和连通性
 
-`traversal.h` 统一声明 DFS、BFS、树与森林判定、二划分和欧拉迹接口。欧拉迹算法的实现放在 `src/traversal/euler.cpp`。二划分和欧拉迹判定都复用 DFS。`connectivity.h` 声明连通性查询、割点、割边和块的接口。`is_connected`、`connected` 和 `components` 直接复用普通 DFS。
+`traversal.h` 统一声明 DFS、BFS、树与森林判定、二划分、欧拉迹和最优邮递路线接口。欧拉迹算法的实现放在 `src/traversal/euler.cpp`。二划分和欧拉迹判定都复用 DFS。`connectivity.h` 声明连通性查询、割点、割边、块、强连通分支和强连通定向的接口。`is_connected`、`connected` 和 `components` 直接复用普通 DFS。
 
 DFS、DFSCV 和 DFSBlk 都用 `next[u]` 记录下一条待扫描的邻接项，沿 `parent[u]` 回溯，避免长链递归过深。DFSCV 和 DFSBlk 各自维护 `dfn`、`low` 和父边，便于对照教材阅读。
 
 - [DFSCV](../src/connectivity/dfscv.cpp) 回溯时判割点和割边。弗勒里算法可传入已走过的边，查询剩余图的割边。
 - [DFSBlk](../src/connectivity/dfsblk.cpp) 回溯时从边栈弹出一个块。只收集各块的顶点和边。
+- [DFSSCC](../src/connectivity/dfsscc.cpp) 根据分支编号判断已访问点是否仍在栈中。[强连通定向](../src/connectivity/strong_orientation.cpp) 在同一次 DFS 中定向和检查割边，按原边号重建有向图。
 
 原有调用名保持不变，`traversal.h` 包含 `connectivity.h` 以兼容已有代码。
 
@@ -40,6 +41,12 @@ DFS、DFSCV 和 DFSBlk 都用 `next[u]` 记录下一条待扫描的邻接项，�
 [最短路接口](../include/ps3/shortest_paths.h)按源点组织结果。3-6 返回一行 `ShortestPaths`，3-7 按源点编号收集各行。每行用可选距离区分不可达和合法权值，另存前驱顶点和原边号。Bellman–Ford、Floyd–Warshall 和 Johnson 在结果外层用 `std::optional` 表示检测到负圈时无法给出完整结果。前者只看源点可达部分，后两者检查全图。
 
 Johnson 复用 Bellman–Ford 的松弛过程和 Dijkstra 的有序集合，按需计算重赋权，不改写原图。内部用 GCC 的 128 位整数保存中间值，返回前检查最终有限距离能否存入 `Distance`。拓扑排序目前仅供 DAG 最短路内部使用。
+
+### 最小生成树和赋权欧拉图
+
+[最小生成树模块](../src/mst/)内的 Prim、Kruskal 共用结果和权和检查。并查集只在 Kruskal 内维护。两种方法都返回原边号。
+
+[Edmonds–Johnson](../src/traversal/edmonds_johnson.cpp) 在工作副本上复制最短路，再调用 Hierholzer。将增广图的欧拉迹映射回原图后，原边号可以重复，因此单独使用 `PostmanResult`。[带权花算法](../src/matching/weighted_blossom.cpp)仅在内部处理奇度顶点的完全图距离矩阵，3-5 的最大基数匹配接口保持原状。
 
 ## 2. 图对象和编号
 

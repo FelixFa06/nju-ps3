@@ -85,4 +85,15 @@ void run_hierholzer(Arguments args, std::istream& input, std::ostream& out) {
     print_trail(out, hierholzer(read_graph(input, options.graph), options.circuit));
 }
 
+void run_edmonds_johnson(Arguments args, std::istream& input, std::ostream& out) {
+    const auto result = edmonds_johnson(read_undirected(args, input));
+    if (!result) {
+        out << "NO_SOLUTION\n";
+        return;
+    }
+    out << result->cost << '\n';
+    print_sequence(out, result->vertices);
+    print_sequence(out, result->edges);
+}
+
 }  // namespace ps3::cli

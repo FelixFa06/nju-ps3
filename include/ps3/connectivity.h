@@ -1,11 +1,13 @@
 #ifndef PS3_CONNECTIVITY_H
 #define PS3_CONNECTIVITY_H
 
+#include <optional>
+
 #include "ps3/graph.h"
 
 namespace ps3 {
 
-// 仅用于无向图，忽略权值。以下连通性查询和 DFSCV 允许自环和重边。
+// 以下连通性查询和 DFSCV 仅用于无向图，忽略权值，允许自环和重边。
 bool is_connected(const Graph& g);
 bool connected(const Graph& g, VertexId u, VertexId v);
 
@@ -26,6 +28,18 @@ struct Block {
 
 // 求所有极大的无割点连通子图。允许重边，含自环时抛出 std::invalid_argument。
 std::vector<Block> dfsblk(const Graph& g);
+
+// 对无向图的每条边定向，保留边号和权值。不能强连通定向时返回 nullopt。
+std::optional<Graph> strong_orientation(const Graph& g);
+
+// 有向图的强连通分支，按 Tarjan 出栈顺序编号。
+struct SCCResult {
+    std::vector<int> component;
+    std::vector<std::vector<VertexId>> components;
+};
+
+SCCResult dfsscc(const Graph& g);
+bool is_strongly_connected(const Graph& g);
 
 }  // namespace ps3
 
