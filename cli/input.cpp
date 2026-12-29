@@ -17,9 +17,10 @@ VertexId parse_vertex(std::string_view token) {
     return id;
 }
 
-GraphOptions parse_graph_options(Arguments args, VertexId* source) {
+GraphOptions parse_graph_options(Arguments args, VertexId* source, VertexId* sink) {
     GraphOptions options;
     if (source) *source = INVALID_VERTEX;
+    if (sink) *sink = INVALID_VERTEX;
     for (std::size_t i = 0; i < args.size(); ++i) {
         const auto arg = args[i];
         if (arg == "--directed" && options.direction == Direction::Undirected) {
@@ -28,11 +29,14 @@ GraphOptions parse_graph_options(Arguments args, VertexId* source) {
             options.mode = WeightMode::Weighted;
         } else if (arg == "--source" && source && *source == INVALID_VERTEX && i + 1 < args.size()) {
             *source = parse_vertex(args[++i]);
+        } else if (arg == "--sink" && sink && *sink == INVALID_VERTEX && i + 1 < args.size()) {
+            *sink = parse_vertex(args[++i]);
         } else {
             throw std::invalid_argument("未知或重复的参数 " + std::string(arg));
         }
     }
     if (source && *source == INVALID_VERTEX) throw std::invalid_argument("缺少 --source");
+    if (sink && *sink == INVALID_VERTEX) throw std::invalid_argument("缺少 --sink");
     return options;
 }
 

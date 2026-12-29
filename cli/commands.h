@@ -57,7 +57,6 @@ Handler run_ford_fulkerson;
 Handler run_edmonds_karp;
 Handler run_dinic;
 Handler run_min_cut;
-Handler run_multi_source;
 Handler run_edge_connectivity;
 Handler run_vertex_connectivity;
 

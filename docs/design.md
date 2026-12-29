@@ -52,9 +52,9 @@ Johnson 复用 Bellman–Ford 的松弛过程和 Dijkstra 的有序集合，按�
 
 [FlowNetwork](../include/ps3/flow.h) 组合赋权有向图和一对源汇。原弧权值作为非负容量，图结构通过只读接口访问。可以更换源汇，求解结果只描述求解当时的网络。FF、EK 和 Dinic 分别实现搜索过程，共用[剩余网络](../src/flow/residual_network.h)和 `MaxFlowResult`。每次调用从零流开始，原图不存流量。
 
-剩余弧编号用 `std::size_t`。原弧 i 对应 2i 和 2i+1，异或 1 可定位配对弧，平行弧和反向原弧均独立维护。每对容量和保持不变，只需在流值累加前检查溢出。最后一次搜索的可达标记给出最小割源侧。多源多汇在工作副本末尾追加辅助点和弧，返回前裁去辅助编号。
+剩余弧编号用 `std::size_t`。原弧 i 对应 2i 和 2i+1，异或 1 可定位配对弧，平行弧和反向原弧均独立维护。每对容量和保持不变，只需在流值累加前检查溢出。最后一次搜索的可达标记给出最小割源侧。
 
-[全局连通度](../src/connectivity/global.cpp)和[二分图匹配](../src/matching/flow_matching.cpp)各自在原模块完成建网、调用 Dinic 和结果还原，流模块无需依赖这些应用。
+[边连通度](../src/connectivity/edge_connectivity.cpp)、[点连通度](../src/connectivity/vertex_connectivity.cpp)和[二分图匹配](../src/matching/flow_matching.cpp)各自在原模块完成建网、调用 Dinic 和结果还原，流模块无需依赖这些应用。
 
 ## 2. 图对象和编号
 

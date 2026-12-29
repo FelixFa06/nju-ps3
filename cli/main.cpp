@@ -58,8 +58,6 @@ constexpr Command commands[] = {
     {"edmonds-karp", flow_flags, "BFS 增广，分两行输出最大流值和按原弧号排列的流量", run_edmonds_karp},
     {"dinic", flow_flags, "分层求阻塞流，分两行输出最大流值和按原弧号排列的流量", run_dinic},
     {"min-cut", flow_flags, "分三行输出最小割容量、源侧顶点和割中原弧号", run_min_cut},
-    {"multi-source-max-flow", "--directed --weighted --sources S1,S2,... --sinks T1,T2,...",
-     "多源多汇，端点用逗号分隔，分两行输出最大流值和按原弧号排列的流量", run_multi_source},
 };
 
 void dispatch(Arguments args, std::istream& input, std::ostream& output) {
@@ -89,7 +87,7 @@ void dispatch(Arguments args, std::istream& input, std::ostream& output) {
                        << command.description << '\n'
                        << "标准输入首行 n m，随后 m 行 u v，顶点和边从 0 编号。\n";
                 if (command.usage.starts_with("--directed --weighted")) {
-                    output << "必须指定 --directed 和 --weighted，每行边追加非负整数容量，源汇不可重复。\n";
+                    output << "必须指定 --directed 和 --weighted，每行边追加非负整数容量，源和汇必须不同。\n";
                     return;
                 }
                 if (command.usage.find("--directed") != std::string_view::npos) {

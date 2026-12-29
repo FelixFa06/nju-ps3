@@ -9,10 +9,10 @@ using namespace ps3;
 namespace {
 
 // 独立枚举所有合法源汇割，不使用剩余网络。
-Capacity min_cut(const Graph& g, unsigned sources, unsigned sinks) {
+Capacity min_cut(const Graph& g, int source, int sink) {
     Capacity best = std::numeric_limits<Capacity>::max();
     for (unsigned mask = 0; mask < (1u << g.vertex_count()); ++mask) {
-        if ((mask & sources) != sources || (mask & sinks)) continue;
+        if (!(mask >> source & 1) || (mask >> sink & 1)) continue;
         Capacity cap = 0;
         for (auto [u, v, c] : g.edges()) {
             if ((mask >> u & 1) && !(mask >> v & 1)) cap += c;
@@ -22,13 +22,15 @@ Capacity min_cut(const Graph& g, unsigned sources, unsigned sinks) {
     return best;
 }
 
-void verify(const Graph& g, const MaxFlowResult& result, unsigned sources, unsigned sinks) {
-    CHECK(result.value == min_cut(g, sources, sinks));
+void verify(const FlowNetwork& network, const MaxFlowResult& result) {
+    const auto& g = network.graph();
+    const int s = network.source(), t = network.sink();
+    CHECK(result.value == min_cut(g, s, t));
     CHECK(result.flow.size() == g.edges().size());
     CHECK(result.source_side.size() == static_cast<std::size_t>(g.vertex_count()));
     std::vector<Capacity> net(g.vertex_count());
     std::vector<EdgeId> cut;
-    Capacity cap = 0, out = 0, in = 0;
+    Capacity cap = 0;
     for (int i = 0; i < g.edge_count(); ++i) {
         const auto [u, v, c] = g.edge(i);
         const auto f = result.flow[i];
@@ -42,18 +44,11 @@ void verify(const Graph& g, const MaxFlowResult& result, unsigned sources, unsig
         }
         if (!result.source_side[u] && result.source_side[v]) CHECK(f == 0);
     }
+    CHECK(result.source_side[s] && !result.source_side[t]);
+    CHECK(cap == result.value && net[s] == cap && net[t] == -cap);
     for (int u = 0; u < g.vertex_count(); ++u) {
-        if (sources >> u & 1) {
-            CHECK(result.source_side[u] && net[u] >= 0);
-            out += net[u];
-        } else if (sinks >> u & 1) {
-            CHECK(!result.source_side[u] && net[u] <= 0);
-            in -= net[u];
-        } else {
-            CHECK(net[u] == 0);
-        }
+        if (u != s && u != t) CHECK(net[u] == 0);
     }
-    CHECK(cap == result.value && out == cap && in == cap);
     CHECK(cut_edges(g, result.source_side) == cut);
 }
 
@@ -72,10 +67,8 @@ TEST(flow_exhaustive) {
             }
         }
         for (auto solve : {ford_fulkerson, edmonds_karp, dinic}) {
-            verify(net.graph(), solve(net), 1, 8);
+            verify(net, solve(net));
         }
-        const int sources[] = {0, 1}, sinks[] = {2, 3};
-        verify(net.graph(), multi_source_max_flow(net.graph(), sources, sinks), 3, 12);
     }
 }
 
@@ -94,9 +87,9 @@ TEST(flow_reverse_and_parallel) {
     net.add_arc(1, 3, 0);
     net.add_arc(1, 3, 2);
     for (auto solve : {ford_fulkerson, edmonds_karp, dinic}) {
-        verify(net.graph(), solve(net), 1, 8);
+        verify(net, solve(net));
         net.set_terminals(3, 0);
-        verify(net.graph(), solve(net), 8, 1);
+        verify(net, solve(net));
         net.set_terminals(0, 3);
         CHECK(net.capacity(5) == 3);
     }
@@ -114,11 +107,6 @@ TEST(flow_validation) {
     CHECK_THROWS(net.set_terminals(2, -1), std::out_of_range);
     CHECK(net.source() == 0 && net.sink() == 1 && net.graph().edge_count() == 0);
     CHECK_THROWS(cut_edges(net.graph(), {}), std::invalid_argument);
-    const int s[] = {0}, t[] = {1}, duplicate[] = {1, 1}, bad[] = {3};
-    CHECK_THROWS(multi_source_max_flow(net.graph(), {}, t), std::invalid_argument);
-    CHECK_THROWS(multi_source_max_flow(net.graph(), s, s), std::invalid_argument);
-    CHECK_THROWS(multi_source_max_flow(net.graph(), s, duplicate), std::invalid_argument);
-    CHECK_THROWS(multi_source_max_flow(net.graph(), s, bad), std::out_of_range);
 }
 
 TEST(flow_capacity_limits) {
@@ -126,15 +114,14 @@ TEST(flow_capacity_limits) {
     FlowNetwork net(2, 0, 1);
     net.add_arc(0, 1, max);
     net.add_arc(1, 0, max);
-    const int s[] = {0}, t[] = {1};
-    for (auto solve : {ford_fulkerson, edmonds_karp, dinic}) CHECK(solve(net).value == max);
-    const auto result = multi_source_max_flow(net.graph(), s, t);
-    CHECK(result.value == max && result.source_side[0] && !result.source_side[1]);
+    for (auto solve : {ford_fulkerson, edmonds_karp, dinic}) {
+        const auto result = solve(net);
+        CHECK(result.value == max && result.source_side[0] && !result.source_side[1]);
+    }
     net.add_arc(0, 1, 1);
     for (auto solve : {ford_fulkerson, edmonds_karp, dinic}) {
         CHECK_THROWS(solve(net), std::overflow_error);
     }
-    CHECK_THROWS(multi_source_max_flow(net.graph(), s, t), std::overflow_error);
 }
 
 TEST(flow_long_path) {
@@ -142,19 +129,4 @@ TEST(flow_long_path) {
     FlowNetwork net(n, 0, n - 1);
     for (int u = 1; u < n; ++u) net.add_arc(u - 1, u, 7);
     for (auto solve : {ford_fulkerson, edmonds_karp, dinic}) CHECK(solve(net).value == 7);
-}
-
-TEST(flow_multiple_terminals) {
-    // 两个源和两个汇之间还有中转点，原图同时包含进入源和离开汇的弧。
-    Graph g(6, Direction::Directed, WeightMode::Weighted);
-    for (int u : {0, 1}) {
-        g.add_edge(u, 2, 5);
-        g.add_edge(3, u + 4, 5);
-        g.add_edge(u + 4, u, 5);
-    }
-    g.add_edge(2, 3, 8);
-    const int sources[] = {0, 1}, sinks[] = {4, 5};
-    const auto result = multi_source_max_flow(g, sources, sinks);
-    CHECK(result.value == 8);
-    verify(g, result, 3, 48);
 }

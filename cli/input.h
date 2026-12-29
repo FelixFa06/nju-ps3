@@ -13,8 +13,9 @@ struct GraphOptions {
 };
 
 VertexId parse_vertex(std::string_view token);
-// 传入 source 时还要求恰好一个 --source S。
-GraphOptions parse_graph_options(Arguments args, VertexId* source = nullptr);
+// 提供 source 或 sink 指针时，对应的 --source 或 --sink 必须恰好出现一次。
+GraphOptions parse_graph_options(Arguments args, VertexId* source = nullptr,
+                                 VertexId* sink = nullptr);
 Graph read_graph(std::istream& input, GraphOptions options);
 
 }  // namespace ps3::cli

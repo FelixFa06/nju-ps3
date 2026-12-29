@@ -37,10 +37,6 @@ MaxFlowResult dinic(const FlowNetwork& network);
 // 从源侧划分提取 S 到 T 的原弧编号，含零容量弧。
 std::vector<EdgeId> cut_edges(const Graph& graph, const std::vector<bool>& source_side);
 
-// 两组端点均非空、无重复且互不相交。结果仅包含原图顶点和原弧。
-MaxFlowResult multi_source_max_flow(const Graph& graph, std::span<const VertexId> sources,
-                                    std::span<const VertexId> sinks);
-
 }  // namespace ps3
 
 #endif  // PS3_FLOW_H

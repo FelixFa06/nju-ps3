@@ -37,7 +37,7 @@ done <"$tmp/list"
 for command in degrees has-self-loop has-parallel-edges is-simple blocks hungarian hopcroft-karp blossom \
     bellman-ford dag-shortest-paths dijkstra floyd-warshall johnson \
     prim kruskal edmonds-johnson scc is-strongly-connected strong-orientation \
-    ford-fulkerson edmonds-karp dinic min-cut multi-source-max-flow \
+    ford-fulkerson edmonds-karp dinic min-cut \
     edge-connectivity vertex-connectivity flow-matching; do
     grep -Fx "$command" "$tmp/list" >/dev/null
 done
@@ -337,6 +337,8 @@ for method in ford-fulkerson edmonds-karp dinic; do
     reject "$method" "${flow_flags[@]}" <<< $'6 1\n0 5 -1'
     reject "$method" "${flow_flags[@]}" <<< '5 0'
     reject "$method" "${flow_flags[@]}" --sink 1 <examples/flow.in
+    reject "$method" --source 0 --directed --weighted <examples/flow.in
+    reject "$method" --sink 5 --directed --weighted <examples/flow.in
     reject "$method" --source 1 --sink 1 --directed --weighted <examples/flow.in
     reject "$method" --source 0 --sink 5 --weighted <examples/flow.in
     reject "$method" --source 0 --sink 5 --directed <examples/flow.in
@@ -349,12 +351,6 @@ done
 expect $'5\n0 1 3\n4 6\n' min-cut "${flow_flags[@]}" <examples/flow.in
 expect $'0\n0\n0\n' min-cut "${flow_flags[@]}" <<< $'6 1\n0 5 0'
 expect $'0\n0\n\n' min-cut "${flow_flags[@]}" <<< '6 0'
-multi=(multi-source-max-flow --directed --weighted)
-expect $'7\n2 5\n' "${multi[@]}" --sinks 2,3 --sources 0,1 <<< $'4 2\n0 2 2\n1 3 5'
-for sources in '0,' ',0' '0,,1' '0,0' '0,6' '8' ''; do
-    reject "${multi[@]}" --sources "$sources" --sinks 6,7 <examples/multi_flow.in
-done
-reject "${multi[@]}" --source 0 --sinks 7 <examples/multi_flow.in
 expect $'2\n' edge-connectivity <examples/connectivity.in
 expect $'1\n' vertex-connectivity <examples/connectivity.in
 for method in edge-connectivity vertex-connectivity; do
