@@ -21,6 +21,10 @@ void run_hopcroft_karp(Arguments args, std::istream& input, std::ostream& out) {
     print_matching(out, hopcroft_karp(read_undirected(args, input)));
 }
 
+void run_flow_matching(Arguments args, std::istream& input, std::ostream& out) {
+    print_matching(out, flow_matching(read_undirected(args, input)));
+}
+
 void run_blossom(Arguments args, std::istream& input, std::ostream& out) {
     print_matching(out, blossom(read_undirected(args, input)));
 }

@@ -39,6 +39,14 @@ void blocks(Arguments args, std::istream& input, std::ostream& out) {
     }
 }
 
+void run_edge_connectivity(Arguments args, std::istream& input, std::ostream& out) {
+    out << edge_connectivity(read_undirected(args, input)) << '\n';
+}
+
+void run_vertex_connectivity(Arguments args, std::istream& input, std::ostream& out) {
+    out << vertex_connectivity(read_undirected(args, input)) << '\n';
+}
+
 void run_scc(Arguments args, std::istream& input, std::ostream& out) {
     const auto result = dfsscc(read_graph(input, parse_graph_options(args)));
     for (const auto& group : result.components) print_sequence(out, group);

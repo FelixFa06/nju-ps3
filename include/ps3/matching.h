@@ -16,9 +16,10 @@ struct MatchingResult {
 };
 
 // 无自环无向图的最大匹配，允许平行边，忽略权值。
-// 前两项自动二划分，非二分图抛出 std::invalid_argument。
+// 前三项自动二划分，非二分图抛出 std::invalid_argument。
 MatchingResult hungarian(const Graph& g);
 MatchingResult hopcroft_karp(const Graph& g);
+MatchingResult flow_matching(const Graph& g);
 MatchingResult blossom(const Graph& g);
 
 }  // namespace ps3

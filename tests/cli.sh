@@ -36,7 +36,9 @@ while read -r command; do
 done <"$tmp/list"
 for command in degrees has-self-loop has-parallel-edges is-simple blocks hungarian hopcroft-karp blossom \
     bellman-ford dag-shortest-paths dijkstra floyd-warshall johnson \
-    prim kruskal edmonds-johnson scc is-strongly-connected strong-orientation; do
+    prim kruskal edmonds-johnson scc is-strongly-connected strong-orientation \
+    ford-fulkerson edmonds-karp dinic min-cut multi-source-max-flow \
+    edge-connectivity vertex-connectivity flow-matching; do
     grep -Fx "$command" "$tmp/list" >/dev/null
 done
 
@@ -182,7 +184,7 @@ check_matching() {
     ((++count))
 }
 
-for method in hungarian hopcroft-karp blossom; do
+for method in hungarian hopcroft-karp flow-matching blossom; do
     check_matching examples/matching.in 3 "$method"
     expect $'0\n\n' "$method" <<< '0 0'
     expect $'0\n\n' "$method" <<< '3 0'
@@ -190,6 +192,7 @@ for method in hungarian hopcroft-karp blossom; do
     reject "$method" --directed <examples/matching.in
     reject "$method" <examples/undirected.in
 done
+reject flow-matching <examples/blossom.in
 reject hungarian <examples/blossom.in
 reject hopcroft-karp <examples/blossom.in
 check_matching examples/blossom.in 6 blossom
@@ -307,6 +310,58 @@ expect $'YES\n' is-strongly-connected --directed <"$tmp/directed"
 "$cli" strong-orientation --weighted <<< $'2 2\n0 1 7\n0 1 -3' >"$tmp/directed"
 expect $'YES\n' is-strongly-connected --weighted --directed <"$tmp/directed"
 [[ $(cut -d ' ' -f 3 "$tmp/directed" | tail -2) == $'7\n-3' ]] || fail '定向保留原边权'
+
+# 3-10 最大流及归约。输油网络按容量、守恒和最优值验收。
+flow_flags=(--source 0 --directed --sink 5 --weighted)
+for method in ford-fulkerson edmonds-karp dinic; do
+    "$cli" "$method" "${flow_flags[@]}" <examples/flow.in >"$tmp/out" 2>"$tmp/err" || fail "$method"
+    [[ ! -s $tmp/err ]] || fail "$method"
+    awk '
+        NR == FNR && FNR == 1 { n=$1; m=$2; next }
+        NR == FNR { u[FNR-1]=$1; v[FNR-1]=$2; c[FNR-1]=$3; next }
+        FNR == 1 { if (NF != 1 || $1 != 5) exit 1 }
+        FNR == 2 {
+            if (NF != m) exit 1
+            for (i=1; i<=m; ++i) {
+                if ($i !~ /^[0-9]+$/ || $i > c[i]) exit 1
+                net[u[i]] += $i; net[v[i]] -= $i
+            }
+            if (net[0] != 5 || net[5] != -5) exit 1
+            for (i=1; i<5; ++i) if (net[i] != 0) exit 1
+        }
+        END { if (FNR != 2) exit 1 }
+    ' examples/flow.in "$tmp/out" || fail "$method"
+    ((++count))
+    expect $'0\n\n' "$method" "${flow_flags[@]}" <<< '6 0'
+    expect $'5\n0 2 3 0\n' "$method" "${flow_flags[@]}" <<< $'6 4\n0 0 8\n0 5 2\n0 5 3\n5 0 7'
+    reject "$method" "${flow_flags[@]}" <<< $'6 1\n0 5 -1'
+    reject "$method" "${flow_flags[@]}" <<< '5 0'
+    reject "$method" "${flow_flags[@]}" --sink 1 <examples/flow.in
+    reject "$method" --source 1 --sink 1 --directed --weighted <examples/flow.in
+    reject "$method" --source 0 --sink 5 --weighted <examples/flow.in
+    reject "$method" --source 0 --sink 5 --directed <examples/flow.in
+    status=0
+    "$cli" "$method" "${flow_flags[@]}" >"$tmp/out" 2>"$tmp/err" \
+        <<< $'6 2\n0 5 9223372036854775807\n0 5 1' || status=$?
+    [[ $status == 2 && ! -s $tmp/out && -s $tmp/err ]] || fail "$method 流值溢出"
+    ((++count))
+done
+expect $'5\n0 1 3\n4 6\n' min-cut "${flow_flags[@]}" <examples/flow.in
+expect $'0\n0\n0\n' min-cut "${flow_flags[@]}" <<< $'6 1\n0 5 0'
+expect $'0\n0\n\n' min-cut "${flow_flags[@]}" <<< '6 0'
+multi=(multi-source-max-flow --directed --weighted)
+expect $'7\n2 5\n' "${multi[@]}" --sinks 2,3 --sources 0,1 <<< $'4 2\n0 2 2\n1 3 5'
+for sources in '0,' ',0' '0,,1' '0,0' '0,6' '8' ''; do
+    reject "${multi[@]}" --sources "$sources" --sinks 6,7 <examples/multi_flow.in
+done
+reject "${multi[@]}" --source 0 --sinks 7 <examples/multi_flow.in
+expect $'2\n' edge-connectivity <examples/connectivity.in
+expect $'1\n' vertex-connectivity <examples/connectivity.in
+for method in edge-connectivity vertex-connectivity; do
+    expect $'0\n' "$method" <<< '0 0'
+    expect $'2\n' "$method" --weighted <<< $'3 3\n0 1 -1\n1 2 0\n2 0 2'
+    reject "$method" --directed <examples/connectivity.in
+done
 
 # 从项目外运行脚本，确认构建不吞输入，脚本透传参数和退出码。
 unset MAKEFLAGS MFLAGS

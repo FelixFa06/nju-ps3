@@ -9,5 +9,6 @@
 #include "ps3/matching.h"
 #include "ps3/shortest_paths.h"
 #include "ps3/mst.h"
+#include "ps3/flow.h"
 
 #endif  // PS3_PS3_H

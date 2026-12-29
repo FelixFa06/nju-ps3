@@ -51,6 +51,15 @@ Handler run_kruskal;
 Handler run_hungarian;
 Handler run_hopcroft_karp;
 Handler run_blossom;
+Handler run_flow_matching;
+
+Handler run_ford_fulkerson;
+Handler run_edmonds_karp;
+Handler run_dinic;
+Handler run_min_cut;
+Handler run_multi_source;
+Handler run_edge_connectivity;
+Handler run_vertex_connectivity;
 
 Handler run_bellman_ford;
 Handler run_dag_shortest_paths;

@@ -21,6 +21,10 @@ struct CutResult {
 
 CutResult dfscv(const Graph& g);
 
+// 无向图的全局连通度，忽略权值和自环。非连通图及不足两个顶点时返回 0。
+int edge_connectivity(const Graph& g);
+int vertex_connectivity(const Graph& g);
+
 struct Block {
     std::vector<VertexId> vertices;
     std::vector<EdgeId> edges;  // 原图边号。孤立点自成一块，边集为空。

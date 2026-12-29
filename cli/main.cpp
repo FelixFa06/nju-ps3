@@ -14,6 +14,7 @@ constexpr std::string_view graph_flags = "[--directed] [--weighted]";
 constexpr std::string_view undirected_flags = "[--weighted]";
 constexpr std::string_view euler_flags = "[--weighted] [--circuit]";
 constexpr std::string_view source_flags = "--source S [--directed] [--weighted]";
+constexpr std::string_view flow_flags = "--directed --weighted --source S --sink T";
 constexpr Command commands[] = {
     {"degrees", graph_flags, "逐行输出顶点编号、总度，有向图再输出出度、入度", degrees},
     {"has-self-loop", graph_flags, "判定是否存在自环", check_self_loop},
@@ -26,6 +27,8 @@ constexpr Command commands[] = {
     {"cut-vertices", undirected_flags, "输出割点编号", cut_vertices},
     {"cut-edges", undirected_flags, "输出割边的原边号", cut_edges},
     {"blocks", undirected_flags, "每行输出一个块的顶点数、顶点、边数、原边号，不允许自环", blocks},
+    {"edge-connectivity", undirected_flags, "输出全图的边连通度，忽略权值", run_edge_connectivity},
+    {"vertex-connectivity", undirected_flags, "输出全图的点连通度，忽略权值", run_vertex_connectivity},
     {"bfs", "--source S", "逐行输出顶点编号和无权距离，不可达为 INF", run_bfs},
     {"shortest-path", "--source S --target T", "输出一条无权最短路的顶点，不可达为 INF", shortest_path},
     {"is-tree", undirected_flags, "判定是否为树", check_tree},
@@ -38,6 +41,7 @@ constexpr Command commands[] = {
     {"hierholzer", euler_flags, "希尔霍尔策法输出顶点、边号两行，--circuit 只求回路", run_hierholzer},
     {"hungarian", undirected_flags, "匈牙利算法求二分图最大匹配，分两行输出匹配数和原边号，忽略权值", run_hungarian},
     {"hopcroft-karp", undirected_flags, "HK 算法求二分图最大匹配，分两行输出匹配数和原边号，忽略权值", run_hopcroft_karp},
+    {"flow-matching", undirected_flags, "最大流求二分图最大匹配，分两行输出匹配数和原边号，忽略权值", run_flow_matching},
     {"blossom", undirected_flags, "花算法求无自环图最大匹配，分两行输出匹配数和原边号，忽略权值", run_blossom},
     {"bellman-ford", source_flags, "输出顶点编号和距离，源点可达负圈时输出 NEGATIVE_CYCLE", run_bellman_ford},
     {"dag-shortest-paths", "--source S --directed [--weighted]", "仅限有向无圈图，输出顶点编号和距离", run_dag_shortest_paths},
@@ -50,6 +54,12 @@ constexpr Command commands[] = {
     {"scc", "--directed [--weighted]", "Tarjan 算法，每行输出一个强连通分支的顶点", run_scc},
     {"is-strongly-connected", "--directed [--weighted]", "判定有向图是否强连通", check_strongly_connected},
     {"strong-orientation", undirected_flags, "按原边号输出强连通定向的完整有向边表，无解为 NO_SOLUTION", run_strong_orientation},
+    {"ford-fulkerson", flow_flags, "DFS 增广，分两行输出最大流值和按原弧号排列的流量", run_ford_fulkerson},
+    {"edmonds-karp", flow_flags, "BFS 增广，分两行输出最大流值和按原弧号排列的流量", run_edmonds_karp},
+    {"dinic", flow_flags, "分层求阻塞流，分两行输出最大流值和按原弧号排列的流量", run_dinic},
+    {"min-cut", flow_flags, "分三行输出最小割容量、源侧顶点和割中原弧号", run_min_cut},
+    {"multi-source-max-flow", "--directed --weighted --sources S1,S2,... --sinks T1,T2,...",
+     "多源多汇，端点用逗号分隔，分两行输出最大流值和按原弧号排列的流量", run_multi_source},
 };
 
 void dispatch(Arguments args, std::istream& input, std::ostream& output) {
@@ -78,6 +88,10 @@ void dispatch(Arguments args, std::istream& input, std::ostream& output) {
                 output << "用法  ./run.sh " << name << ' ' << command.usage << '\n'
                        << command.description << '\n'
                        << "标准输入首行 n m，随后 m 行 u v，顶点和边从 0 编号。\n";
+                if (command.usage.starts_with("--directed --weighted")) {
+                    output << "必须指定 --directed 和 --weighted，每行边追加非负整数容量，源汇不可重复。\n";
+                    return;
+                }
                 if (command.usage.find("--directed") != std::string_view::npos) {
                     output << "--directed 指定有向图。";
                 } else {

@@ -58,6 +58,7 @@ TEST(matching_by_definition) {
             if (is_bipartite(g)) {
                 check_matching(g, hungarian(g), best);
                 check_matching(g, hopcroft_karp(g), best);
+                check_matching(g, flow_matching(g), best);
             }
         }
     }
@@ -72,6 +73,7 @@ TEST(matching_graph_types) {
     triangle.add_edge(2, 0);
     CHECK_THROWS(hungarian(triangle), std::invalid_argument);
     CHECK_THROWS(hopcroft_karp(triangle), std::invalid_argument);
+    CHECK_THROWS(flow_matching(triangle), std::invalid_argument);
     check_matching(triangle, blossom(triangle), 1);
 
     Graph g(7, Direction::Undirected, WeightMode::Weighted);
@@ -80,7 +82,7 @@ TEST(matching_graph_types) {
     g.add_edge(1, 4, 0);
     g.add_edge(1, 5, -1);
     g.add_edge(2, 4, -1);
-    for (auto solve : {hungarian, hopcroft_karp, blossom}) {
+    for (auto solve : {hungarian, hopcroft_karp, flow_matching, blossom}) {
         CHECK_THROWS(solve(Graph(0, Direction::Directed)), std::invalid_argument);
         CHECK_THROWS(solve(loop), std::invalid_argument);
         for (int n : {0, 5}) check_matching(Graph(n), solve(Graph(n)), 0);
@@ -99,5 +101,5 @@ TEST(matching_long_augmenting_path) {
     for (int i = 0; i < k - 1; ++i) g.add_edge(i, k + i);
     for (int i = 0; i < k - 1; ++i) g.add_edge(i, k + i + 1);
     g.add_edge(k - 1, k);
-    for (auto solve : {hungarian, hopcroft_karp, blossom}) check_matching(g, solve(g), k);
+    for (auto solve : {hungarian, hopcroft_karp, flow_matching, blossom}) check_matching(g, solve(g), k);
 }
