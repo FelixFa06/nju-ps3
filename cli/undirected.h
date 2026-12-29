@@ -5,13 +5,14 @@
 
 namespace ps3::cli {
 
-enum class Parameters { None, Source, Pair, Euler };
+enum class Parameters { None, Source, Pair, Euler, Dominate };
 
 struct Options {
     GraphOptions graph;
     VertexId source = INVALID_VERTEX;
     VertexId target = INVALID_VERTEX;
     bool circuit = false;
+    bool textbook = false;
 };
 
 Options parse(Arguments args, Parameters params);

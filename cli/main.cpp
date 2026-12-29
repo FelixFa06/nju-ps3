@@ -58,6 +58,12 @@ constexpr Command commands[] = {
     {"edmonds-karp", flow_flags, "BFS 增广，分两行输出最大流值和按原弧号排列的流量", run_edmonds_karp},
     {"dinic", flow_flags, "分层求阻塞流，分两行输出最大流值和按原弧号排列的流量", run_dinic},
     {"min-cut", flow_flags, "分三行输出最小割容量、源侧顶点和割中原弧号", run_min_cut},
+    {"edge-independent", undirected_flags, "简单图最大匹配，输出边独立数和原边号", run_edge_independent},
+    {"edge-cover", undirected_flags, "简单图最小边覆盖，输出边覆盖数和原边号，有孤立点时输出 NO_SOLUTION", run_edge_cover},
+    {"edge-dominate", undirected_flags, "简单图边支配的 2-近似，输出集合大小和原边号", run_edge_dominate},
+    {"vertex-independent", undirected_flags, "简单图点独立的最小度贪心近似，输出集合大小和顶点编号", run_vertex_independent},
+    {"vertex-cover", undirected_flags, "简单图点覆盖的 2-近似，输出集合大小和顶点编号", run_vertex_cover},
+    {"vertex-dominate", "[--weighted] [--textbook]", "简单图点支配的贪心近似，输出集合大小和顶点编号，--textbook 按 CH 8.5 选点", run_vertex_dominate},
 };
 
 void dispatch(Arguments args, std::istream& input, std::ostream& output) {

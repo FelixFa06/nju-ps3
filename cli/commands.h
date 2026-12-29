@@ -60,6 +60,13 @@ Handler run_min_cut;
 Handler run_edge_connectivity;
 Handler run_vertex_connectivity;
 
+Handler run_edge_independent;
+Handler run_edge_cover;
+Handler run_edge_dominate;
+Handler run_vertex_independent;
+Handler run_vertex_cover;
+Handler run_vertex_dominate;
+
 Handler run_bellman_ford;
 Handler run_dag_shortest_paths;
 Handler run_dijkstra;

@@ -56,6 +56,12 @@ Johnson 复用 Bellman–Ford 的松弛过程和 Dijkstra 的有序集合，按�
 
 [边连通度](../src/connectivity/edge_connectivity.cpp)、[点连通度](../src/connectivity/vertex_connectivity.cpp)和[二分图匹配](../src/matching/flow_matching.cpp)各自在原模块完成建网、调用 Dinic 和结果还原，流模块无需依赖这些应用。
 
+### 独立、覆盖和支配
+
+[graph_sets](../include/ps3/graph_sets.h) 只处理简单无向图。六个问题各有一个[实现文件](../src/graph_sets/)，返回原始编号序列，集合大小由 `size()` 取得。边独立、边覆盖用花算法求最大匹配。边支配和点覆盖共用按原边号贪心选出的极大匹配，避免混淆两种匹配的计算代价和最优性。
+
+点独立和点支配仅更新局部数组，保留原图及编号。点支配默认允许已被支配的顶点继续作为候选，`--textbook` 复现 CH 算法 8.5 删除闭邻域的规则。两种模式的收益更新相同，候选范围和近似保证不同。
+
 ## 2. 图对象和编号
 
 统一使用 `Graph`，在构造时选择方向和赋权模式，建图后这两个属性保持不变。树、二分图、简单图等通过性质判定或构造结果表达。流网络等需要额外数据的结构按需组合图对象。
