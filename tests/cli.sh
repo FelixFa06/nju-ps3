@@ -113,6 +113,9 @@ reject degrees -h -w <<< '1 0'
 reject hierholzer -c <examples/circuit.in
 reject vertex-dominate --textbook <examples/graph_sets.in
 reject -l </dev/null
+reject connected -s0 -t1 <examples/traversal.in
+reject shortest-path -s0 -t1 <examples/traversal.in
+reject dag-shortest-paths -dw -s0 <examples/shortest_paths.in
 for flag in -dd -ww -x -dwX -ws; do
     reject dijkstra "$flag" -s0 <<< '1 0'
 done

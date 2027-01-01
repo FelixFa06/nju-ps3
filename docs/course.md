@@ -4,7 +4,7 @@
 
 CH 指程龚《图论与算法》（2024），TC 指《算法导论》第 3 版。各模块的教材编号、例题、补充内容和实现差异见下面的链接。
 
-按[《2025级第三论域安排》学习周历](http://cslabcms.nju.edu.cn/problem_solving/index.php?title=2025级第三论域安排&oldid=5621)的论题和阅读材料排列。日期取论题所在周，跨周的 OJ 练习按内容归入相应板块。
+按[《2025级第三论域安排》学习周历](http://cslabcms.nju.edu.cn/problem_solving/index.php?title=2025级第三论域安排&oldid=5621) 图论部分的论题和阅读材料排列。日期取论题所在周，跨周的 OJ 练习按内容归入相应板块。
 
 | 板块 | 日期 | 论题 | 阅读材料 | CH 书页 / PDF 页 | 对应模块 |
 | --- | --- | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ CH 指程龚《图论与算法》（2024），TC 指《算法导论》第 3 版�
 | 3-12 | 11.16–11.20 | 染色 | CH 第 9 章 | 132 / 151 | [coloring](algorithms/coloring.md) |
 | 3-13 | 11.23–11.27 | 平面 | CH 第 10 章 | 150 / 169 | [planarity](algorithms/planarity.md) |
 
-CH 的 PDF 页码从文件首页计为 1。10.5–10.9 没有新论题。3-7 的 OJ 另列 CH 练习 6.1、6.2，并点名实现 Floyd–Warshall 和 Johnson。
+CH 的 PDF 页码从文件首页计为 1。
 
 ## 各板块实现范围
 

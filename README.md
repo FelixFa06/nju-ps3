@@ -1,4 +1,4 @@
-# 问题求解（三）· 图算法库
+# 问题求解（三）- 图算法库
 
 C++20 静态库和命令行工具，覆盖课程 3-1 至 3-13 的 10 个功能模块、52 条命令。可从标准输入运行单个用例，也可以在 C++ 中复用图对象和算法结果。
 
@@ -175,7 +175,7 @@ printf '4 4\n0 1 2\n0 2 8\n1 3 3\n2 3 1\n' | ./run.sh dijkstra -dw -s 0
 
 ## 在 C++ 中使用
 
-运行 `make` 生成 `build/libps3.a` 和 `build/graph_cli`。在源文件 `main.cpp` 中包含 `<ps3/ps3.h>`，以 `g++ -std=c++20 -Iinclude main.cpp build/libps3.a -o main` 链接。下面的路径长度为 2。
+运行 `make` 生成 `build/libps3.a` 和 `build/graph_cli`。在源文件 `main.cpp` 中包含 `<ps3/ps3.h>`，以 `g++ -std=c++20 -Iinclude main.cpp build/libps3.a -o main` 链接。
 
 ```cpp
 #include <ps3/ps3.h>
@@ -195,4 +195,4 @@ int main() {
 | [include/ps3/](include/ps3/) · [src/](src/) | 公共头文件、算法实现和 [C++ API 手册](docs/api.md) |
 | [cli/](cli/) · [run.sh](run.sh) | 命令注册、输入输出与构建入口，见[设计与开发指南](docs/design.md) |
 | [examples/](examples/) · [tests/](tests/) | 示例输入、库测试与命令行验收，见[测试说明](docs/testing.md) |
-| [docs/algorithms/](docs/algorithms/) | 10 个模块的算法详解，按课程查阅请看[复习索引](docs/course.md) |
+| [docs/algorithms/](docs/algorithms/) | 10 个模块的算法详解，按课程查阅请看[课程索引](docs/course.md) |

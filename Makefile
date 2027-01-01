@@ -42,6 +42,7 @@ $(TEST): $(TEST_OBJS) $(LIB) $(shell find tests -type d)
 test: $(CLI) $(TEST)
 	$(TEST)
 	bash tests/cli.sh $(CLI)
+	bash tests/docs.sh $(CLI)
 
 debug:
 	$(MAKE) BUILD=build/debug all build/debug/test_runner
