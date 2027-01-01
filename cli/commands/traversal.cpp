@@ -34,7 +34,7 @@ void run_bfs(Arguments args, std::istream& input, std::ostream& out) {
     }
 }
 
-void shortest_path(Arguments args, std::istream& input, std::ostream& out) {
+void bfs_path(Arguments args, std::istream& input, std::ostream& out) {
     const auto options = parse(args, Parameters::Pair);
     const auto g = read_graph(input, options.graph);
     const auto path = bfs(g, options.source).path_to(options.target);

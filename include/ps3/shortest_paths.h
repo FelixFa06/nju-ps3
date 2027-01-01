@@ -19,7 +19,7 @@ struct ShortestPaths {
 // 无权边按权 1 处理。最终有限距离超出 Distance 时抛出 overflow_error。
 // Bellman–Ford 仅在源点可达负圈时返回 nullopt。
 std::optional<ShortestPaths> bellman_ford(const Graph& g, VertexId source);
-ShortestPaths dag_shortest_paths(const Graph& g, VertexId source);  // 仅限有向无圈图。
+ShortestPaths dag_sssp(const Graph& g, VertexId source);  // 仅限有向无圈图。
 ShortestPaths dijkstra(const Graph& g, VertexId source);            // 全图边权非负。
 
 // 按源点编号索引。全图任意位置有负圈时返回 nullopt。

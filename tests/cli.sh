@@ -30,12 +30,24 @@ reject() {
 }
 
 "$cli" --list </dev/null >"$tmp/list"
-"$cli" --help </dev/null | grep -- '--list' >/dev/null
+"$cli" --help </dev/null >"$tmp/help"
+grep -- '--list' "$tmp/help" >/dev/null
+"$cli" -h </dev/null | diff -u "$tmp/help" -
+for group in core traversal connectivity matching shortest_paths mst flow graph_sets coloring planarity; do
+    grep -F "($group)" "$tmp/help" >/dev/null
+done
 while read -r command; do
-    "$cli" "$command" --help </dev/null | grep -F -- "$command" >/dev/null
+    "$cli" "$command" --help </dev/null >"$tmp/detail"
+    "$cli" "$command" -h </dev/null | diff -u "$tmp/detail" -
+    # 将示例作为参数和文件名读入，不执行帮助文本中的 shell 代码。
+    read -r -a example < <(awk '$1 == "示例" { print }' "$tmp/detail")
+    [[ ${example[1]} == ./run.sh && ${example[2]} == "$command" && ${example[-2]} == '<' ]] || fail "$command -h"
+    "$cli" "${example[@]:2:${#example[@]}-4}" <"${example[-1]}" >"$tmp/out" 2>"$tmp/err" || fail "$command -h"
+    [[ ! -s $tmp/err ]] || fail "$command -h"
+    ((++count))
 done <"$tmp/list"
 for command in degrees has-self-loop has-parallel-edges is-simple blocks hungarian hopcroft-karp blossom \
-    bellman-ford dag-shortest-paths dijkstra floyd-warshall johnson \
+    bellman-ford dag-sssp dijkstra floyd-warshall johnson \
     prim kruskal edmonds-johnson scc is-strongly-connected strong-orientation \
     ford-fulkerson edmonds-karp dinic min-cut \
     edge-connectivity vertex-connectivity flow-matching \
@@ -76,21 +88,50 @@ for weight in '' '+-1' '1.5' '2 3' '9223372036854775808' '-9223372036854775809';
     reject degrees --weighted <<< $'1 1\n0 0 '"$weight"
 done
 
+# 长短参数共用校验。两种写法重复指定同一个参数也应拒绝。
+expect $'YES\n' are-connected -t4 -s 0 <examples/traversal.in
+expect $'4 0 1 2\n' bfs-path --source 4 -t2 <examples/traversal.in
+expect $'0 0\n1 2\n2 -1\n3 -1\n4 INF\n' dag-sssp -wd -s0 <examples/shortest_paths.in
+expect $'0 0\n1 3\n' dijkstra -d --weighted --source 0 <<< $'2 1\n0 1 3'
+expect $'5\n0 1 3\n4 6\n' min-cut -dw -s 0 -t 5 <examples/flow.in
+expect $'3\n3\n' dinic -d -w -s0 --target 1 <<< $'2 1\n0 1 3'
+expect $'0\n\n' hierholzer -w --circuit <<< '1 0'
+reject dinic -dw -s0 --sink 5 <examples/flow.in
+reject dinic -dw -s0 -t5 --target 5 <examples/flow.in
+reject are-connected -s0 --source 0 -t2 <examples/traversal.in
+reject bfs-path -s0 -t <examples/traversal.in
+reject bfs -s <examples/traversal.in
+reject dijkstra -dws0 <<< '1 0'
+reject bfs -s0x <<< '1 0'
+reject bfs -s=0 <<< '1 0'
+reject bfs -s-1 <examples/traversal.in
+reject bfs -s0 -w <<< '1 0'
+reject dfs -s0 -d <<< '1 0'
+reject degrees -d --directed <<< '1 0'
+reject degrees -wd -w <<< '1 0'
+reject degrees -h -w <<< '1 0'
+reject hierholzer -c <examples/circuit.in
+reject vertex-dominate --textbook <examples/graph_sets.in
+reject -l </dev/null
+for flag in -dd -ww -x -dwX -ws; do
+    reject dijkstra "$flag" -s0 <<< '1 0'
+done
+
 # 3-2 和 3-3 的命令。
 expect $'0 4 1 2 3\n' dfs --source 0 <examples/traversal.in
 expect $'0 4 1 2 3\n5\n' components <examples/traversal.in
 expect '' components <<< '0 0'
 expect $'NO\n' is-connected <examples/traversal.in
-expect $'YES\n' connected --target 4 --source 0 <examples/traversal.in
-expect $'NO\n' connected --source 5 --target 0 <examples/traversal.in
+expect $'YES\n' are-connected --target 4 --source 0 <examples/traversal.in
+expect $'NO\n' are-connected --source 5 --target 0 <examples/traversal.in
 expect $'0\n' cut-vertices <examples/traversal.in
 expect $'0\n' cut-edges <examples/traversal.in
 expect $'\n' cut-edges <examples/undirected.in
 expect $'\n' cut-vertices <<< '0 0'
 expect $'0 0\n1 1\n2 2\n3 1\n4 1\n5 INF\n' bfs --source 0 <examples/traversal.in
-expect $'4 0 1 2\n' shortest-path --source 4 --target 2 <examples/traversal.in
-expect $'INF\n' shortest-path --source 0 --target 5 <examples/traversal.in
-expect $'1\n' shortest-path --source 1 --target 1 <<< '2 0'
+expect $'4 0 1 2\n' bfs-path --source 4 --target 2 <examples/traversal.in
+expect $'INF\n' bfs-path --source 0 --target 5 <examples/traversal.in
+expect $'1\n' bfs-path --source 1 --target 1 <<< '2 0'
 expect $'YES\n' is-tree --weighted <<< $'2 1\n1 0 -1'
 expect $'NO\n' is-tree <<< '0 0'
 expect $'YES\n' is-forest <<< '0 0'
@@ -148,10 +189,10 @@ reject bfs --source 0 --source 1 <examples/traversal.in
 reject bfs --source <examples/traversal.in
 reject bfs --weighted --source 0 <<< $'2 1\n0 1 1'
 reject bfs --source 0 --target 1 <examples/traversal.in
-reject shortest-path --source 0 --target 7 <examples/traversal.in
-reject shortest-path --source 0 <examples/traversal.in
-reject connected --target 0 <examples/traversal.in
-reject connected --source 1 --target 2147483648 <examples/traversal.in
+reject bfs-path --source 0 --target 7 <examples/traversal.in
+reject bfs-path --source 0 <examples/traversal.in
+reject are-connected --target 0 <examples/traversal.in
+reject are-connected --source 1 --target 2147483648 <examples/traversal.in
 reject components --directed <examples/traversal.in
 reject is-tree --weighted --weighted <<< '1 0'
 reject cut-edges --circuit <examples/traversal.in
@@ -200,14 +241,14 @@ reject hopcroft-karp <examples/blossom.in
 check_matching examples/blossom.in 6 blossom
 
 # 3-6 单源最短路。允许参数换序，负圈判定范围限于源点可达的部分。
-for method in bellman-ford dag-shortest-paths; do
+for method in bellman-ford dag-sssp; do
     expect $'0 0\n1 2\n2 -1\n3 -1\n4 INF\n' "$method" --directed --source 0 --weighted <examples/shortest_paths.in
 done
 expect $'0 0\n1 2\n2 2\n' dijkstra --source 0 --weighted <<< $'3 3\n0 2 5\n0 1 2\n1 2 0'
 expect $'0 INF\n1 INF\n2 INF\n3 0\n' bellman-ford --directed --weighted --source 3 <examples/directed_weighted.in
 expect $'NEGATIVE_CYCLE\n' bellman-ford --source 2 --weighted --directed <examples/directed_weighted.in
 expect $'NEGATIVE_CYCLE\n' bellman-ford --weighted --source 0 <<< $'2 1\n0 1 -2'
-for method in bellman-ford dag-shortest-paths dijkstra; do
+for method in bellman-ford dag-sssp dijkstra; do
     expect $'0 INF\n1 0\n2 1\n' "$method" --directed --source 1 <<< $'3 2\n0 1\n1 2'
     reject "$method" --directed <<< '1 0'
     reject "$method" --source 0 --directed --source 0 <<< '1 0'
@@ -215,8 +256,8 @@ for method in bellman-ford dag-shortest-paths dijkstra; do
     reject "$method" --directed --source 0a <<< '1 0'
 done
 reject dijkstra --source 0 --directed --weighted <examples/shortest_paths.in
-reject dag-shortest-paths --source 0 <<< '2 0'
-reject dag-shortest-paths --source 0 --directed <<< $'2 1\n1 1'
+reject dag-sssp --source 0 <<< '2 0'
+reject dag-sssp --source 0 --directed <<< $'2 1\n1 1'
 
 # 3-7 多源最短路。任意分支的负圈都应报告，零图输出零行。
 for method in floyd-warshall johnson; do
@@ -228,7 +269,7 @@ for method in floyd-warshall johnson; do
 done
 
 # 距离越界时不得打印部分结果，区别于非法输入和负圈。
-for method in bellman-ford dag-shortest-paths dijkstra floyd-warshall johnson; do
+for method in bellman-ford dag-sssp dijkstra floyd-warshall johnson; do
     args=(--directed --weighted)
     if [[ $method != floyd-warshall && $method != johnson ]]; then args+=(--source 0); fi
     status=0
@@ -314,7 +355,7 @@ expect $'YES\n' is-strongly-connected --weighted --directed <"$tmp/directed"
 [[ $(cut -d ' ' -f 3 "$tmp/directed" | tail -2) == $'7\n-3' ]] || fail '定向保留原边权'
 
 # 3-10 最大流及归约。输油网络按容量、守恒和最优值验收。
-flow_flags=(--source 0 --directed --sink 5 --weighted)
+flow_flags=(--source 0 --directed --target 5 --weighted)
 for method in ford-fulkerson edmonds-karp dinic; do
     "$cli" "$method" "${flow_flags[@]}" <examples/flow.in >"$tmp/out" 2>"$tmp/err" || fail "$method"
     [[ ! -s $tmp/err ]] || fail "$method"
@@ -338,12 +379,12 @@ for method in ford-fulkerson edmonds-karp dinic; do
     expect $'5\n0 2 3 0\n' "$method" "${flow_flags[@]}" <<< $'6 4\n0 0 8\n0 5 2\n0 5 3\n5 0 7'
     reject "$method" "${flow_flags[@]}" <<< $'6 1\n0 5 -1'
     reject "$method" "${flow_flags[@]}" <<< '5 0'
-    reject "$method" "${flow_flags[@]}" --sink 1 <examples/flow.in
+    reject "$method" "${flow_flags[@]}" --target 1 <examples/flow.in
     reject "$method" --source 0 --directed --weighted <examples/flow.in
-    reject "$method" --sink 5 --directed --weighted <examples/flow.in
-    reject "$method" --source 1 --sink 1 --directed --weighted <examples/flow.in
-    reject "$method" --source 0 --sink 5 --weighted <examples/flow.in
-    reject "$method" --source 0 --sink 5 --directed <examples/flow.in
+    reject "$method" --target 5 --directed --weighted <examples/flow.in
+    reject "$method" --source 1 --target 1 --directed --weighted <examples/flow.in
+    reject "$method" --source 0 --target 5 --weighted <examples/flow.in
+    reject "$method" --source 0 --target 5 --directed <examples/flow.in
     status=0
     "$cli" "$method" "${flow_flags[@]}" >"$tmp/out" 2>"$tmp/err" \
         <<< $'6 2\n0 5 9223372036854775807\n0 5 1' || status=$?

@@ -12,7 +12,7 @@ TEST(shortest_paths_parallel_edges_and_repeated_calls) {
     g.add_edge(0, 1, 7);
     g.add_edge(0, 1, 2);
     g.add_edge(0, 2, 5);
-    const auto result = dag_shortest_paths(g, 0);
+    const auto result = dag_sssp(g, 0);
     CHECK(result.distance[3] == -1 && !result.distance[4]);
     CHECK(result.parent_edge[1] == 3);
     CHECK(result.path_to(3).value() == std::vector<int>({0, 1, 2, 3}));
@@ -35,17 +35,17 @@ TEST(shortest_paths_preconditions_and_cycles) {
     CHECK(floyd_warshall(g).value().empty() && johnson(g).value().empty());
     CHECK_THROWS(dijkstra(g, 0), std::out_of_range);
     CHECK_THROWS(bellman_ford(g, -1), std::out_of_range);
-    CHECK_THROWS(dag_shortest_paths(g, 0), std::out_of_range);
+    CHECK_THROWS(dag_sssp(g, 0), std::out_of_range);
     for (int i = 0; i < 3; ++i) g.add_vertex();
     g.add_edge(1, 1, std::numeric_limits<Weight>::min());
-    CHECK_THROWS(dag_shortest_paths(g, 0), std::invalid_argument);
+    CHECK_THROWS(dag_sssp(g, 0), std::invalid_argument);
     CHECK_THROWS(dijkstra(g, 0), std::invalid_argument);
     CHECK(!bellman_ford(g, 0).value().distance[1]);
     CHECK(!bellman_ford(g, 1) && !floyd_warshall(g) && !johnson(g));
 
     Graph undirected(3, Direction::Undirected, WeightMode::Weighted);
     undirected.add_edge(1, 0, -1);
-    CHECK_THROWS(dag_shortest_paths(undirected, 0), std::invalid_argument);
+    CHECK_THROWS(dag_sssp(undirected, 0), std::invalid_argument);
     CHECK(!bellman_ford(undirected, 0) && bellman_ford(undirected, 2));
     CHECK(!floyd_warshall(undirected) && !johnson(undirected));
 }
@@ -76,7 +76,7 @@ TEST(shortest_paths_distance_limits) {
     g.add_edge(1, 2, 1);
     CHECK_THROWS(bellman_ford(g, 0), std::overflow_error);
     CHECK_THROWS(dijkstra(g, 0), std::overflow_error);
-    CHECK_THROWS(dag_shortest_paths(g, 0), std::overflow_error);
+    CHECK_THROWS(dag_sssp(g, 0), std::overflow_error);
     CHECK_THROWS(floyd_warshall(g), std::overflow_error);
     CHECK_THROWS(johnson(g), std::overflow_error);
 
@@ -84,7 +84,7 @@ TEST(shortest_paths_distance_limits) {
     g.add_edge(0, 2, hi);
     CHECK(dijkstra(g, 0).distance[2] == hi);
     CHECK(bellman_ford(g, 0).value().distance[2] == hi);
-    CHECK(dag_shortest_paths(g, 0).distance[2] == hi);
+    CHECK(dag_sssp(g, 0).distance[2] == hi);
     // h[2] 为 lo，重赋权后的 0 → 2 超过 long long。
     g.add_vertex();
     g.add_edge(3, 2, lo);
@@ -94,7 +94,7 @@ TEST(shortest_paths_distance_limits) {
     }
     g.add_edge(1, 3, -1);
     CHECK_THROWS(bellman_ford(g, 1), std::overflow_error);
-    CHECK_THROWS(dag_shortest_paths(g, 1), std::overflow_error);
+    CHECK_THROWS(dag_sssp(g, 1), std::overflow_error);
     CHECK_THROWS(floyd_warshall(g), std::overflow_error);
     CHECK_THROWS(johnson(g), std::overflow_error);
 }
@@ -103,7 +103,7 @@ TEST(shortest_paths_long_dag) {
     constexpr int n = 100000;
     Graph g(n, Direction::Directed);
     for (int u = 1; u < n; ++u) g.add_edge(u - 1, u);
-    const auto row = dag_shortest_paths(g, 0);
+    const auto row = dag_sssp(g, 0);
     CHECK(row.distance.back() == n - 1);
     CHECK(row.path_to(n - 1).value().size() == n);
 }

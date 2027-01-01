@@ -81,7 +81,7 @@ TEST(shortest_paths_all_three_vertex_digraphs) {
             const auto bellman = bellman_ford(g, s);
             CHECK(bellman.has_value() == !ref[s].negative_cycle);
             if (bellman) verify(g, s, *bellman, ref[s]);
-            if (!cyclic) verify(g, s, dag_shortest_paths(g, s), ref[s]);
+            if (!cyclic) verify(g, s, dag_sssp(g, s), ref[s]);
             if (nonnegative) verify(g, s, dijkstra(g, s), ref[s]);
             if (floyd) verify(g, s, floyd->at(s), ref[s]);
             if (john) verify(g, s, john->at(s), ref[s]);

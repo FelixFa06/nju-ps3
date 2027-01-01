@@ -45,10 +45,10 @@ void run_bellman_ford(Arguments args, std::istream& input, std::ostream& out) {
     print_source(out, bellman_ford(g, source));
 }
 
-void run_dag_shortest_paths(Arguments args, std::istream& input, std::ostream& out) {
+void run_dag_sssp(Arguments args, std::istream& input, std::ostream& out) {
     VertexId source;
     const auto g = read_graph(input, parse_graph_options(args, &source));
-    print_source(out, dag_shortest_paths(g, source));
+    print_source(out, dag_sssp(g, source));
 }
 
 void run_dijkstra(Arguments args, std::istream& input, std::ostream& out) {

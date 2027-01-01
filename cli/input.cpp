@@ -17,10 +17,10 @@ VertexId parse_vertex(std::string_view token) {
     return id;
 }
 
-GraphOptions parse_graph_options(Arguments args, VertexId* source, VertexId* sink) {
+GraphOptions parse_graph_options(Arguments args, VertexId* source, VertexId* target) {
     GraphOptions options;
     if (source) *source = INVALID_VERTEX;
-    if (sink) *sink = INVALID_VERTEX;
+    if (target) *target = INVALID_VERTEX;
     for (std::size_t i = 0; i < args.size(); ++i) {
         const auto arg = args[i];
         if (arg == "--directed" && options.direction == Direction::Undirected) {
@@ -29,14 +29,14 @@ GraphOptions parse_graph_options(Arguments args, VertexId* source, VertexId* sin
             options.mode = WeightMode::Weighted;
         } else if (arg == "--source" && source && *source == INVALID_VERTEX && i + 1 < args.size()) {
             *source = parse_vertex(args[++i]);
-        } else if (arg == "--sink" && sink && *sink == INVALID_VERTEX && i + 1 < args.size()) {
-            *sink = parse_vertex(args[++i]);
+        } else if (arg == "--target" && target && *target == INVALID_VERTEX && i + 1 < args.size()) {
+            *target = parse_vertex(args[++i]);
         } else {
             throw std::invalid_argument("未知或重复的参数 " + std::string(arg));
         }
     }
     if (source && *source == INVALID_VERTEX) throw std::invalid_argument("缺少 --source");
-    if (sink && *sink == INVALID_VERTEX) throw std::invalid_argument("缺少 --sink");
+    if (target && *target == INVALID_VERTEX) throw std::invalid_argument("缺少 --target");
     return options;
 }
 

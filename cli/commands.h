@@ -15,6 +15,7 @@ struct Command {
     std::string_view usage;
     std::string_view description;
     Handler* run;
+    std::string_view example;
 };
 
 Handler degrees;
@@ -34,7 +35,7 @@ Handler run_strong_orientation;
 
 Handler run_dfs;
 Handler run_bfs;
-Handler shortest_path;
+Handler bfs_path;
 Handler check_tree;
 Handler check_forest;
 Handler check_bipartite;
@@ -73,7 +74,7 @@ Handler run_vertex_coloring;
 Handler check_planar;
 
 Handler run_bellman_ford;
-Handler run_dag_shortest_paths;
+Handler run_dag_sssp;
 Handler run_dijkstra;
 Handler run_floyd_warshall;
 Handler run_johnson;

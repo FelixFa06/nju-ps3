@@ -4,7 +4,7 @@
 
 namespace ps3 {
 
-ShortestPaths dag_shortest_paths(const Graph& g, VertexId source) {
+ShortestPaths dag_sssp(const Graph& g, VertexId source) {
     if (!g.is_directed()) throw std::invalid_argument("DAG 最短路需要有向图");
     const int n = g.vertex_count();
     detail::Labels labels(n);

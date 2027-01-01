@@ -50,6 +50,8 @@
 
 通用格式为 `./run.sh <命令> [参数] < 文件`。也可使用管道。每次读取一个用例，参数可交换顺序，每个参数至多出现一次。
 
+支持 `-d`（`--directed`）、`-w`（`--weighted`）、`-s S`（`--source S`）、`-t T`（`--target T`，含流网络的汇点）和 `-h`（`--help`）。可混用长短选项，可写 `-dw`、`-wd`、`-s0`、`-t5`。只有 d 和 w 可以组合。`--list`、`--circuit` 只用长选项。
+
 - 默认无向、无权。`--directed` 指定有向图，`--weighted` 指定赋权图，可用的开关以各命令的 `--help` 为准。
 - 首行是非负十进制整数 `n m`，随后恰好 `m` 行边。无权边写 `u v`，赋权边写 `u v w`。字段用空白分隔，允许行尾和文件末尾空白。缺字段、多字段、边表中的空行、多余数据和越界整数均报错。
 - 顶点从 0 到 `n-1`，边按输入顺序从 0 到 `m-1`。`n` 和 `m` 均不超过 `INT_MAX`，实际规模受可用内存限制。权值为有符号 `long long`，可为零或负数。允许自环、重边和孤立点。
@@ -96,7 +98,7 @@ printf '2 2\n0 1\n1 0\n' | ./run.sh is-simple --directed
 
 [遍历接口](include/ps3/traversal.h)提供 DFS、BFS、树与森林判定、二划分以及欧拉迹判定和构造。[连通性接口](include/ps3/connectivity.h)提供连通性查询、DFSCV 和 DFSBlk。两者都在 `ps3` 命名空间中。旧代码只包含 `traversal.h` 也可继续调用原有连通性接口。
 
-3-2 和 3-3 的命令只接收**无向图**。除 `bfs` 和 `shortest-path` 只接收无权图外，均可加 `--weighted` 读取赋权边并忽略权值。所有算法均给出精确结果，只读原图，允许自环、重边、孤立点和多个连通分支。
+3-2 和 3-3 的命令只接收**无向图**。除 `bfs` 和 `bfs-path` 只接收无权图外，均可加 `--weighted` 读取赋权边并忽略权值。所有算法均给出精确结果，只读原图，允许自环、重边、孤立点和多个连通分支。
 
 以下示例共用 [traversal.in](examples/traversal.in)。顶点 0、1、2、3 构成一个四边形，边 0 连接 0 和 4，顶点 5 孤立。序列在一行内用单个空格分隔，空序列输出一个空行。顶点参数 `S`、`T` 是合法的十进制顶点编号。零图没有合法起点。
 
@@ -108,19 +110,19 @@ printf '2 2\n0 1\n1 0\n' | ./run.sh is-simple --directed
 | --- | --- | --- |
 | `dfs --source S` | `dfs(g,S).order` | 从 S 出发的 DFS 访问序列，仅含可达顶点 |
 | `is-connected` | `is_connected(g)` | 全图是否连通，零图为 `NO` |
-| `connected --source S --target T` | `connected(g,S,T)` | S、T 是否连通，S=T 时为 `YES` |
+| `are-connected --source S --target T` | `connected(g,S,T)` | S、T 是否连通，S=T 时为 `YES` |
 | `components` | `components(g)` | 每行一个连通分支，按 DFS 访问顺序输出其中的顶点，零图为零行 |
 | `cut-vertices` | `dfscv(g).cut_vertices` | 割点编号，升序 |
 | `cut-edges` | `dfscv(g).cut_edges` | 割边的原边号，按 DFS 回溯时发现的顺序 |
 | `bfs --source S` | `bfs(g,S).distance` | 逐行输出 `顶点编号 距离`，按编号升序，不可达为 `INF` |
-| `shortest-path --source S --target T` | `bfs(g,S).path_to(T)` | 一条最短路的顶点序列，含两端。S=T 时仅输出 S，不可达为 `INF` |
+| `bfs-path --source S --target T` | `bfs(g,S).path_to(T)` | 一条最短路的顶点序列，含两端。S=T 时仅输出 S，不可达为 `INF` |
 
 **DFS（算法 2.1）**　每次从新根出发恰好访问其所在分支。全图版按顶点编号从小到大选取尚未访问的根，单源版只选 S。两者都按加边顺序扫描邻接表，用 `next[u]` 记住下次扫描的位置，沿父顶点回溯。`DFSResult` 提供 `order`、`parent`、`component` 和 `component_count`。根和未访问顶点的父顶点为 -1，已访问分支从 0 编号，未访问顶点的分支号为 -1。批量判断两点是否连通时，可先算一次 `dfs(g)`，再比较分支号。
 
 ```bash
 ./run.sh dfs --source 0 < examples/traversal.in                   # 0 4 1 2 3
 ./run.sh is-connected < examples/traversal.in                    # NO
-./run.sh connected --source 0 --target 4 < examples/traversal.in # YES
+./run.sh are-connected --source 0 --target 4 < examples/traversal.in # YES
 ./run.sh components < examples/traversal.in
 ```
 
@@ -142,8 +144,8 @@ printf '2 2\n0 1\n1 0\n' | ./run.sh cut-edges   # 一个空行
 **BFS（算法 2.3）**　按距离分层入队，首次发现时确定最短距离，以边数计。`BFSResult` 保存访问序列 `order`、可选距离 `distance`、父顶点 `parent` 和父边 `parent_edge`。起点和不可达点没有父顶点及父边，均记为 -1。不可达点的距离和路径均为 `std::nullopt`。有多条最短路时，按加边顺序保留首次到达的那条。已有结果上调用 `path_to(T)` 所需时间和额外空间与路径顶点数成正比，不可达时为 O(1)。
 
 ```bash
-./run.sh shortest-path --source 4 --target 2 < examples/traversal.in # 4 0 1 2
-./run.sh shortest-path --source 0 --target 5 < examples/traversal.in # INF
+./run.sh bfs-path --source 4 --target 2 < examples/traversal.in # 4 0 1 2
+./run.sh bfs-path --source 0 --target 5 < examples/traversal.in # INF
 ./run.sh bfs --source 0 < examples/traversal.in
 ```
 
@@ -364,12 +366,12 @@ printf '4 3\n0 2\n0 3\n1 2\n' | ./run.sh hopcroft-karp
 
 ### 3-6 单源最短路
 
-CH §6.1、TC 第 24 章。给定源点 S，求它到各顶点的最短距离。本节的三条命令都需要 `--source S`，可加 `--weighted` 读取 `u v w`，省略时每条边权为 1。默认无向，按弧方向行走须加 `--directed`。DAG 命令必须显式指定有向图。3-2 的 `bfs`、`shortest-path` 仍只接受无向无权图。
+CH §6.1、TC 第 24 章。给定源点 S，求它到各顶点的最短距离。本节的三条命令都需要 `--source S`，可加 `--weighted` 读取 `u v w`，省略时每条边权为 1。默认无向，按弧方向行走须加 `--directed`。DAG 命令必须显式指定有向图。3-2 的 `bfs`、`bfs-path` 仍只接受无向无权图。
 
 | 命令 | [C++ 接口](include/ps3/shortest_paths.h) | 适用条件 | 最坏时间 | 额外空间（含结果） |
 | --- | --- | --- | --- | --- |
 | `bellman-ford` | `ps3::bellman_ford(g,S)` | 允许负权，可检测从 S 可达的负圈 | O(n+nm) | O(n) |
-| `dag-shortest-paths` | `ps3::dag_shortest_paths(g,S)` | 全图为有向无圈图（DAG），允许负权 | O(n+m) | O(n) |
+| `dag-sssp` | `ps3::dag_sssp(g,S)` | 全图为有向无圈图（DAG），允许负权 | O(n+m) | O(n) |
 | `dijkstra` | `ps3::dijkstra(g,S)` | 全图边权非负 | O((n+m) log(n+1)) | O(n) |
 
 **输出和路径**　按编号升序每行输出 `顶点编号 距离`，不可达为 `INF`。DAG 和 Dijkstra 返回 `ps3::ShortestPaths`，Bellman–Ford 返回 `std::optional<ps3::ShortestPaths>`。若存在从 S 可达的负圈，后者返回 `std::nullopt`，命令只输出 `NEGATIVE_CYCLE`，不返回部分距离。其他分支的负圈不影响本次单源查询。
@@ -388,7 +390,7 @@ CH §6.1、TC 第 24 章。给定源点 S，求它到各顶点的最短距离。
 
 ```bash
 ./run.sh bellman-ford --source 0 --directed --weighted < examples/shortest_paths.in
-./run.sh dag-shortest-paths --source 0 --directed --weighted < examples/shortest_paths.in
+./run.sh dag-sssp --source 0 --directed --weighted < examples/shortest_paths.in
 ```
 
 ```text
@@ -575,7 +577,7 @@ printf '3 2\n0 1\n1 2\n' | ./run.sh strong-orientation  # NO_SOLUTION
 
 ### 3-10 流网络和最大流
 
-[流网络接口](include/ps3/flow.h)按 CH §7.5 定义流网络。下列命令均须指定 `--directed --weighted`，首行 `n m`，随后 m 行 `u v c`，表示从 u 到 v、容量为 c 的原弧。还须指定 `--source S --sink T`，S、T 是两个不同的合法顶点。
+[流网络接口](include/ps3/flow.h)按 CH §7.5 定义流网络。下列命令均须指定 `--directed --weighted`，首行 `n m`，随后 m 行 `u v c`，表示从 u 到 v、容量为 c 的原弧。还须指定 `--source S --target T`，S、T 是两个不同的合法顶点。
 
 - 容量使用非负整数 `ps3::Capacity`（`long long`）。允许零容量、平行弧、互为反向的原弧、孤立点、进入源和离开汇的弧。自环流量为 0。算法精确求解，不修改原图。
 - 最大流命令输出两行，第一行是最大流值 F，第二行按原弧编号从 0 到 m−1 输出 m 个流量。无弧时第二行为空。源汇不可达时 F 为 0，零流也是合法答案。
@@ -603,9 +605,9 @@ printf '3 2\n0 1\n1 2\n' | ./run.sh strong-orientation  # NO_SOLUTION
 [输油网络](examples/flow.in)对应 CH 图 7.6(b)，源、汇分别为 0、5。三条命令均得到最大流值 5。
 
 ```bash
-./run.sh ford-fulkerson --directed --weighted --source 0 --sink 5 < examples/flow.in
-./run.sh edmonds-karp --directed --weighted --source 0 --sink 5 < examples/flow.in
-./run.sh dinic --directed --weighted --source 0 --sink 5 < examples/flow.in
+./run.sh ford-fulkerson --directed --weighted --source 0 --target 5 < examples/flow.in
+./run.sh edmonds-karp --directed --weighted --source 0 --target 5 < examples/flow.in
+./run.sh dinic -dw -s 0 -t 5 < examples/flow.in
 ```
 
 一种合法输出如下。多解时应验证每条弧的流量在 [0,c] 内，中间点流入等于流出，源净流出和汇净流入均等于 F，且 F 等于最小割容量。
@@ -620,7 +622,7 @@ printf '3 2\n0 1\n1 2\n' | ./run.sh strong-orientation  # NO_SOLUTION
 按定理 7.6、7.7，最后一次搜索无法到达汇时，从源可达的顶点形成 S，其余顶点形成 T。从 S 到 T 的弧都满流，反方向的原弧都为零流，所以割容量等于流值。命令按行输出割容量、S 中的顶点、从 S 指向 T 的原弧号（含零容量弧）。两个编号序列均升序，空序列输出空行。
 
 ```bash
-./run.sh min-cut --directed --weighted --source 0 --sink 5 < examples/flow.in
+./run.sh min-cut --directed --weighted --source 0 --target 5 < examples/flow.in
 ```
 
 ```text
