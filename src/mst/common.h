@@ -5,7 +5,7 @@
 #include <limits>
 #include <utility>
 
-#include "../internal.h"
+#include "../core/validation.h"
 #include "ps3/mst.h"
 
 namespace ps3::detail {

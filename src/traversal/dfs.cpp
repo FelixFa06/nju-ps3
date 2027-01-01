@@ -1,5 +1,6 @@
 #include "ps3/traversal.h"
-#include "../internal.h"
+#include "ps3/connectivity.h"
+#include "../core/validation.h"
 
 namespace ps3 {
 namespace {

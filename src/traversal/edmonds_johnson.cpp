@@ -5,7 +5,7 @@
 #include <numeric>
 #include <utility>
 
-#include "../internal.h"
+#include "../core/validation.h"
 #include "../matching/weighted_blossom.h"
 #include "ps3/shortest_paths.h"
 

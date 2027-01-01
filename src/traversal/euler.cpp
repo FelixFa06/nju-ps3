@@ -1,5 +1,6 @@
 #include "ps3/traversal.h"
-#include "../internal.h"
+#include "../connectivity/cuts.h"
+#include "../core/validation.h"
 
 #include <algorithm>
 

@@ -1,7 +1,7 @@
 #include "ps3/coloring.h"
 #include "ps3/matching.h"
 #include "ps3/traversal.h"
-#include "../internal.h"
+#include "../core/validation.h"
 
 #include <algorithm>
 #include <numeric>

@@ -1,4 +1,5 @@
-#include "../internal.h"
+#include "ps3/connectivity.h"
+#include "../core/validation.h"
 #include "ps3/flow.h"
 
 #include <algorithm>

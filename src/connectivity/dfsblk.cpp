@@ -1,5 +1,5 @@
 #include "ps3/connectivity.h"
-#include "../internal.h"
+#include "../core/validation.h"
 
 #include <algorithm>
 

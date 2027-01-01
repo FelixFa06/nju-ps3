@@ -1,5 +1,5 @@
 #include "ps3/coloring.h"
-#include "../internal.h"
+#include "../core/validation.h"
 
 #include <algorithm>
 #include <numeric>

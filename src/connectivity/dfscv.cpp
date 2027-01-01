@@ -1,5 +1,6 @@
 #include "ps3/connectivity.h"
-#include "../internal.h"
+#include "cuts.h"
+#include "../core/validation.h"
 
 #include <algorithm>
 

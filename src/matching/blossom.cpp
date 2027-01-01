@@ -1,5 +1,5 @@
 #include "common.h"
-#include "../internal.h"
+#include "../core/validation.h"
 #include "ps3/properties.h"
 
 #include <algorithm>

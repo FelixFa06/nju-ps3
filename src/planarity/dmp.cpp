@@ -1,5 +1,6 @@
 #include "ps3/planarity.h"
-#include "../internal.h"
+#include "ps3/connectivity.h"
+#include "../core/validation.h"
 
 #include <algorithm>
 #include <utility>
