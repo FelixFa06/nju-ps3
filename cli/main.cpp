@@ -63,7 +63,7 @@ constexpr Command commands[] = {
     {"edge-dominate", undirected_flags, "简单图边支配的 2-近似，输出集合大小和原边号", run_edge_dominate},
     {"vertex-independent", undirected_flags, "简单图点独立的最小度贪心近似，输出集合大小和顶点编号", run_vertex_independent},
     {"vertex-cover", undirected_flags, "简单图点覆盖的 2-近似，输出集合大小和顶点编号", run_vertex_cover},
-    {"vertex-dominate", "[--weighted] [--textbook]", "简单图点支配的贪心近似，输出集合大小和顶点编号，--textbook 按 CH 8.5 选点", run_vertex_dominate},
+    {"vertex-dominate", undirected_flags, "简单图点支配的贪心近似，输出集合大小和顶点编号", run_vertex_dominate},
     {"dcec", undirected_flags, "简单二分图最优边染色，输出颜色数和按原边号排列的颜色", run_dcec},
     {"misra-gries", undirected_flags, "简单图至多 Δ+1 色边染色，输出颜色数和按原边号排列的颜色", run_misra_gries},
     {"vertex-coloring", undirected_flags, "简单图按度降序贪心点染色，输出颜色数和按顶点编号排列的颜色", run_vertex_coloring},

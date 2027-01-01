@@ -649,7 +649,6 @@ printf '3 2\n0 1\n1 2\n' | ./run.sh strong-orientation  # NO_SOLUTION
 | `vertex-independent` | `ps3::vertex_independent(g)` | 最大点独立集，Δ+1 近似 | O(n²+m) |
 | `vertex-cover` | `ps3::vertex_cover(g)` | 最小点覆盖集，2-近似 | O(n+m) |
 | `vertex-dominate` | `ps3::vertex_dominate(g)` | 最小点支配集，H₍Δ₊₁₎ 近似 | O(n²+m) |
-| `vertex-dominate --textbook` | `ps3::vertex_dominate(g, true)` | CH 算法 8.5，保证可行，见下文 | O(n²+m) |
 
 #### 边集算法
 
@@ -661,11 +660,11 @@ printf '3 2\n0 1\n1 2\n' | ./run.sh strong-orientation  # NO_SOLUTION
 
 - **[点独立](src/graph_sets/vertex_independent.cpp)（算法 8.3，练习 8.6）**　每轮取剩余图中的最小度点，删除它及其邻点，增量更新度数。后续选点与先前所选点均不相邻。每轮至多删除 Δ+1 个点，得到定理 8.18 的保证。
 - **[点覆盖](src/graph_sets/vertex_cover.cpp)（算法 8.4，练习 8.7）**　依次输出 `edge_dominate` 所选边的两个端点，每条边内沿用输入顺序。由极大性可知每条原边都至少有一个端点入选。任意点覆盖至少要从每条匹配边取一个端点，本算法取两个。
-- **[点支配](src/graph_sets/vertex_dominate.cpp)（练习 8.8）**　目标是让每个顶点入选或与入选点相邻。默认把每个顶点的闭邻域视为一个集合，每轮在全图中选择能新增支配最多顶点的点。每个点首次被支配时，将它和它的邻点的收益各减 1。把每轮代价 1 均摊给新增支配的点。任意一个最优闭邻域还剩 j 个点未被支配时，贪心至少能新增支配 j 个点，故该闭邻域的总分摊至多为 H₍Δ₊₁₎。
+- **[点支配](src/graph_sets/vertex_dominate.cpp)（练习 8.8）**　目标是让每个顶点入选或与入选点相邻。把每个顶点的闭邻域视为一个集合，每轮在全图中选择能新增支配最多顶点的点。每个点首次被支配时，将它和它的邻点的收益各减 1。把每轮代价 1 均摊给新增支配的点。任意一个最优闭邻域还剩 j 个点未被支配时，贪心至少能新增支配 j 个点，故该闭邻域的总分摊至多为 H₍Δ₊₁₎。
 
 点独立与点支配均按选择顺序返回，同分取编号最小的点。每轮线性扫描选点，至多 n 轮，全部邻接表更新合计 O(n+m)，适合中小规模图。孤立点必定被这两类算法选中。
 
-**对照教材算法 8.5**　加 `--textbook` 后仅从未被支配的点中选择，相当于在剩余图中选最大度点并删除整个闭邻域。这个限制会排除仍能支配其他顶点的候选点。例如两个中心相连且各有 k 个私有叶子（k ≥ 2），选第一个中心后，教材版只能逐个选择另一侧的 k 个叶子，得到 k+1 个点。默认版还能选择第二个中心，只需 2 个点。因此两种策略均得到合法支配集，教材版不承诺对数近似界。
+**与算法 8.5 的区别**　这里允许已被支配的顶点继续参与选择。例如两个中心相连且各有 k 个私有叶子（k ≥ 2），选第一个中心后，另一个中心虽已被支配，仍可一次支配其余 k 个叶子。最终只需选两个中心。
 
 #### 教材示例
 
@@ -678,7 +677,6 @@ printf '3 2\n0 1\n1 2\n' | ./run.sh strong-orientation  # NO_SOLUTION
 ./run.sh vertex-independent < examples/graph_sets.in
 ./run.sh vertex-cover < examples/graph_sets.in
 ./run.sh vertex-dominate < examples/graph_sets.in
-./run.sh vertex-dominate --textbook < examples/graph_sets.in
 ```
 
 | 命令 | 第一行 | 第二行 |
@@ -689,7 +687,6 @@ printf '3 2\n0 1\n1 2\n' | ./run.sh strong-orientation  # NO_SOLUTION
 | `vertex-independent` | `5` | `8 9 10 0 3` |
 | `vertex-cover` | `8` | `0 1 2 3 4 5 6 7` |
 | `vertex-dominate` | `3` | `7 2 6` |
-| `vertex-dominate --textbook` | `3` | `7 2 8` |
 
 最大匹配与最小边覆盖的第二行各给出一种合法解。验证多解时检查编号、集合性质和目标值，近似算法按上表的保证验收。
 
@@ -810,7 +807,7 @@ make debug
 - [最小生成树测试](tests/mst/)枚举四顶点赋权图的生成树，独立检查 Prim 和 Kruskal。[邮递路线测试](tests/traversal/postman.cpp)直接搜索“当前顶点、已走过的边集”，核对 4,096 种四顶点图上的最优路线，还覆盖 100 个奇度顶点的星图。[带权花算法测试](tests/matching/weighted_blossom.cpp)用小规模状态压缩 DP 验证最小配对代价。
 - [有向图测试](tests/connectivity/directed.cpp)在全部 4,096 张四顶点无自环简单有向图上用互相可达关系检查 Tarjan，在全部 1,024 张五顶点简单无向图上枚举定向检查有解性，另测平行边、原权值和十万顶点长链。
 - [流网络测试](tests/flow/)枚举 4,096 张四顶点有向图的全部合法源汇割，核对三种最大流算法的流值、逐弧容量、守恒和最小割。另测反向增广、平行弧、容量上限、溢出和十万顶点长链。[边连通度和点连通度测试](tests/connectivity/edge_and_vertex_connectivity.cpp)直接枚举删点集和删边集，覆盖全部五顶点简单图和每对端点至多两条边的四顶点无自环图。
-- [独立、覆盖和支配测试](tests/graph_sets/)枚举全部 1,024 张五顶点简单图的点集和边集，独立计算最优值，检查可行性、精确值和近似界。另测零图、孤立点、非法图、重入、最大匹配与极大匹配的差异以及两种点支配策略。
+- [独立、覆盖和支配测试](tests/graph_sets/)枚举全部 1,024 张五顶点简单图的点集和边集，独立计算最优值，检查可行性、精确值和近似界。另测零图、孤立点、非法图、重入、最大匹配与极大匹配的差异以及双星图上的点支配。
 - [染色测试](tests/coloring/)遍历全部 32,768 张六顶点简单图，检查颜色合法性、颜色数上界和二分图边染色的最优性。另测乱序稠密图、奇数最大度和含大量孤立点的星图。
 - [平面测试](tests/planarity/)对全部六顶点简单图独立枚举 K₅、细分一条边的 K₅ 和 K₃,₃ 子图，核对 DMP。另测彼得森图、含桥的非连通图、随机三角剖分及添加细分边后的不可平面图。
 - `make debug` 在 `build/debug/` 生成带调试信息和标准库断言的静态库、CLI 和测试程序，与默认构建分开。

@@ -15,7 +15,6 @@ TEST(graph_sets_invalid_graphs) {
         CHECK_THROWS(vertex_independent(*g), std::invalid_argument);
         CHECK_THROWS(vertex_cover(*g), std::invalid_argument);
         CHECK_THROWS(vertex_dominate(*g), std::invalid_argument);
-        CHECK_THROWS(vertex_dominate(*g, true), std::invalid_argument);
     }
 }
 
@@ -32,7 +31,6 @@ TEST(graph_sets_maximum_and_maximal) {
         CHECK(vertex_cover(g) == std::vector<int>({1, 2}));
         CHECK(vertex_independent(g) == std::vector<int>({0, 2}));
         CHECK(vertex_dominate(g) == std::vector<int>({1, 2}));
-        CHECK(vertex_dominate(g, true) == std::vector<int>({1, 3}));
     }
     CHECK(g.edge_count() == 3 && g.edge(1).weight == -3);
     g.add_vertex();
@@ -49,5 +47,4 @@ TEST(graph_sets_double_star) {
         g.add_edge(1, u + 5);
     }
     CHECK(vertex_dominate(g) == std::vector<int>({0, 1}));
-    CHECK(vertex_dominate(g, true) == std::vector<int>({0, 7, 8, 9, 10, 11}));
 }

@@ -36,8 +36,7 @@ void run_vertex_cover(Arguments args, std::istream& input, std::ostream& out) {
 }
 
 void run_vertex_dominate(Arguments args, std::istream& input, std::ostream& out) {
-    const auto options = parse(args, Parameters::Dominate);
-    print_set(out, vertex_dominate(read_graph(input, options.graph), options.textbook));
+    print_set(out, vertex_dominate(read_undirected(args, input)));
 }
 
 }  // namespace ps3::cli

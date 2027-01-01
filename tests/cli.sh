@@ -376,21 +376,17 @@ expect $'1\n0\n' edge-dominate --weighted <<< "$path_input"
 expect $'2\n0 2\n' vertex-independent --weighted <<< "$path_input"
 expect $'2\n1 2\n' vertex-cover --weighted <<< "$path_input"
 expect $'2\n1 2\n' vertex-dominate --weighted <<< "$path_input"
-expect $'2\n1 3\n' vertex-dominate --textbook --weighted <<< "$path_input"
 expect $'NO_SOLUTION\n' edge-cover <<< $'3 1\n0 1'
 expect $'0\n\n' edge-dominate <<< '3 0'
 expect $'0\n\n' vertex-cover <<< '3 0'
 expect $'3\n0 1 2\n' vertex-independent <<< '3 0'
 expect $'3\n0 1 2\n' vertex-dominate <<< '3 0'
-reject vertex-dominate --textbook --textbook <examples/graph_sets.in
-reject vertex-independent --textbook <examples/graph_sets.in
 check_matching examples/graph_sets.in 5 edge-independent
 # 近似算法按输入边序、最小顶点编号破同分，输出顺序固定。
 expect $'4\n0 3 7 12\n' edge-dominate <examples/graph_sets.in
 expect $'5\n8 9 10 0 3\n' vertex-independent <examples/graph_sets.in
 expect $'8\n0 1 2 3 4 5 6 7\n' vertex-cover <examples/graph_sets.in
 expect $'3\n7 2 6\n' vertex-dominate <examples/graph_sets.in
-expect $'3\n7 2 8\n' vertex-dominate --textbook <examples/graph_sets.in
 
 # 3-12 和 3-13。多解按端点和原边号核验，无需约定颜色排列。
 for method in dcec misra-gries vertex-coloring is-planar; do

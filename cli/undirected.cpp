@@ -14,8 +14,6 @@ Options parse(Arguments args, Parameters params) {
             options.graph.mode = WeightMode::Weighted;
         } else if (flag == "--circuit" && params == Parameters::Euler && !options.circuit) {
             options.circuit = true;
-        } else if (flag == "--textbook" && params == Parameters::Dominate && !options.textbook) {
-            options.textbook = true;
         } else if ((flag == "--source" && (params == Parameters::Source || params == Parameters::Pair))
                    || (flag == "--target" && params == Parameters::Pair)) {
             auto& id = flag == "--source" ? options.source : options.target;

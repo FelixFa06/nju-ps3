@@ -2,7 +2,7 @@
 
 namespace ps3 {
 
-std::vector<VertexId> vertex_dominate(const Graph& g, bool textbook) {
+std::vector<VertexId> vertex_dominate(const Graph& g) {
     detail::require_simple_undirected(g);
     const int n = g.vertex_count();
     std::vector<bool> dominated(n);
@@ -20,8 +20,6 @@ std::vector<VertexId> vertex_dominate(const Graph& g, bool textbook) {
     while (true) {
         int v = INVALID_VERTEX;
         for (int u = 0; u < n; ++u) {
-            // CH 8.5 在剩余图上选最大度点，此时 gain[u] 等于剩余度数加一。
-            if (textbook && dominated[u]) continue;
             if (gain[u] > 0 && (v == INVALID_VERTEX || gain[u] > gain[v])) v = u;
         }
         if (v == INVALID_VERTEX) break;

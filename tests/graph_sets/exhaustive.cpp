@@ -94,8 +94,6 @@ void verify_vertices(const Graph& g) {
     for (int i = 1; i <= delta + 1; ++i) harmonic += 1.0 / i;
     CHECK(dominates(g, chosen));
     CHECK(std::popcount(chosen) <= harmonic * dominate + 1e-10);
-    const unsigned textbook = mask_of(vertex_dominate(g, true), n);
-    CHECK(dominates(g, textbook) && covers(g, all ^ textbook));
 }
 
 }  // namespace

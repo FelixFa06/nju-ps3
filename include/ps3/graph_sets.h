@@ -17,8 +17,8 @@ std::optional<std::vector<EdgeId>> edge_cover(const Graph& g);
 std::vector<EdgeId> edge_dominate(const Graph& g);
 std::vector<VertexId> vertex_independent(const Graph& g);
 std::vector<VertexId> vertex_cover(const Graph& g);
-// 默认按闭邻域的新增支配数选点。教材算法 8.5 仅从尚未被支配的点中选择。
-std::vector<VertexId> vertex_dominate(const Graph& g, bool textbook = false);
+// 按闭邻域的新增支配数选点，已被支配的点仍可入选。
+std::vector<VertexId> vertex_dominate(const Graph& g);
 
 }  // namespace ps3
 
