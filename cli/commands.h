@@ -67,6 +67,11 @@ Handler run_vertex_independent;
 Handler run_vertex_cover;
 Handler run_vertex_dominate;
 
+Handler run_dcec;
+Handler run_misra_gries;
+Handler run_vertex_coloring;
+Handler check_planar;
+
 Handler run_bellman_ford;
 Handler run_dag_shortest_paths;
 Handler run_dijkstra;

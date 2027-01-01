@@ -39,7 +39,8 @@ for command in degrees has-self-loop has-parallel-edges is-simple blocks hungari
     prim kruskal edmonds-johnson scc is-strongly-connected strong-orientation \
     ford-fulkerson edmonds-karp dinic min-cut \
     edge-connectivity vertex-connectivity flow-matching \
-    edge-independent edge-cover edge-dominate vertex-independent vertex-cover vertex-dominate; do
+    edge-independent edge-cover edge-dominate vertex-independent vertex-cover vertex-dominate \
+    dcec misra-gries vertex-coloring is-planar; do
     grep -Fx "$command" "$tmp/list" >/dev/null
 done
 
@@ -390,6 +391,48 @@ expect $'5\n8 9 10 0 3\n' vertex-independent <examples/graph_sets.in
 expect $'8\n0 1 2 3 4 5 6 7\n' vertex-cover <examples/graph_sets.in
 expect $'3\n7 2 6\n' vertex-dominate <examples/graph_sets.in
 expect $'3\n7 2 8\n' vertex-dominate --textbook <examples/graph_sets.in
+
+# 3-12 和 3-13。多解按端点和原边号核验，无需约定颜色排列。
+for method in dcec misra-gries vertex-coloring is-planar; do
+    reject "$method" --directed <<< '0 0'
+    reject "$method" <<< $'1 1\n0 0'
+    reject "$method" <<< $'2 2\n0 1\n1 0'
+    reject "$method" --weighted --weighted <<< '0 0'
+done
+for method in dcec misra-gries vertex-coloring; do
+    expect $'0\n\n' "$method" <<< '0 0'
+    file=examples/coloring.in
+    if [[ $method == dcec ]]; then file=examples/bipartite_coloring.in; fi
+    "$cli" "$method" <"$file" >"$tmp/out" 2>"$tmp/err" || fail "$method"
+    [[ ! -s $tmp/err ]] || fail "$method"
+    awk -v method="$method" '
+        NR == FNR && FNR == 1 { n=$1; m=$2; next }
+        NR == FNR { a[FNR-1]=$1; b[FNR-1]=$2; next }
+        FNR == 1 { if (NF != 1 || $1 != 3) exit 1 }
+        FNR == 2 {
+            if (NF != (method == "vertex-coloring" ? n : m)) exit 1
+            for (i=1; i<=NF; ++i) if ($i !~ /^[123]$/) exit 1
+            for (i=1; i<=m; ++i) {
+                if (method == "vertex-coloring") {
+                    if ($(a[i]+1) == $(b[i]+1)) exit 1
+                } else if (seen[a[i],$i]++ || seen[b[i],$i]++) exit 1
+            }
+        }
+        END { if (FNR != 2) exit 1 }
+    ' "$file" "$tmp/out" || fail "$method"
+    ((++count))
+done
+for method in dcec misra-gries; do
+    expect $'0\n\n' "$method" <<< '3 0'
+    expect $'1\n1 1\n' "$method" --weighted <<< $'4 2\n2 0 -5\n1 3 0'
+done
+reject dcec <examples/coloring.in
+expect $'1\n1 1 1\n' vertex-coloring <<< '3 0'
+expect $'2\n2 1 2\n' vertex-coloring --weighted <<< $'3 2\n0 1 -2\n1 2 0'
+expect $'YES\n' is-planar <<< '0 0'
+expect $'YES\n' is-planar --weighted <<< "$path_input"
+expect $'YES\n' is-planar <examples/planarity.in
+expect $'NO\n' is-planar <examples/bipartite_coloring.in
 
 # 从项目外运行脚本，确认构建不吞输入，脚本透传参数和退出码。
 unset MAKEFLAGS MFLAGS

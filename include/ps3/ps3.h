@@ -11,5 +11,7 @@
 #include "ps3/mst.h"
 #include "ps3/flow.h"
 #include "ps3/graph_sets.h"
+#include "ps3/coloring.h"
+#include "ps3/planarity.h"
 
 #endif  // PS3_PS3_H
