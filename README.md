@@ -6,21 +6,53 @@ C++20 静态库和命令行工具，覆盖课程 3-1 至 3-13 的 10 个功能�
 
 ## 快速开始
 
-在仓库根目录运行。目标环境为 WSL Ubuntu 26.04，使用 GCC、GNU Make、GNU Binutils 和 Bash，测试还用到 awk 和 diff。Ubuntu 下缺少工具时可执行 `sudo apt update && sudo apt install build-essential git mawk diffutils`。核心库只依赖 C++ 标准库，部分算法使用 GCC 的 128 位整数扩展。
+### 1. 环境与构建
+
+项目使用 C++20，目标环境为 WSL Ubuntu 26.04，依赖 GCC、GNU Make、GNU Binutils 和 Bash，测试还用到 awk 和 diff。核心库无第三方库依赖，部分算法使用 GCC 的 128 位整数扩展。
+
+在 Ubuntu 环境下安装依赖
 
 ```bash
-make test                                      # 构建并执行库测试和 CLI 测试
-./run.sh --list                                # 每行一个命令名
-./run.sh -h                                    # 按模块查看命令
-./run.sh dinic -h                              # 查看参数、约束和可运行示例
-./run.sh dinic -dw -s 0 -t 5 < examples/flow.in # 第一行应为 5
+sudo apt update
+sudo apt install build-essential git mawk diffutils
 ```
 
-`run.sh` 自动增量构建。也可以直接传入自己的图。例如，下面的四条边构成两条从 0 到 3 的路径，最短距离为 5。
+从仓库根目录执行
+
+```bash
+make -j4       # 并行构建静态库和命令行工具
+make test      # 运行全部自动化测试
+```
+
+### 2. 查看可用算法
+
+```bash
+./run.sh --list          # 列出全部算法命令
+./run.sh --help          # 查看分组帮助
+./run.sh dinic --help    # 查看指定算法的参数、约束和示例
+```
+
+### 3. 运行测试用例
+
+统一调用格式
+
+```text
+./run.sh <算法命令> [选项] < 输入文件
+```
+
+使用仓库自带的测试用例，输出第一行应为最大流值 `5`。
+
+```bash
+./run.sh dinic -dw -s 0 -t 5 < examples/flow.in
+```
+
+使用自定义测试用例，计算从顶点 0 到各顶点的最短距离。
 
 ```bash
 printf '4 4\n0 1 2\n0 2 8\n1 3 3\n2 3 1\n' | ./run.sh dijkstra -dw -s 0
 ```
+
+预期输出
 
 ```text
 0 0
@@ -28,6 +60,13 @@ printf '4 4\n0 1 2\n0 2 8\n1 3 3\n2 3 1\n' | ./run.sh dijkstra -dw -s 0
 2 8
 3 5
 ```
+
+> **运行说明**
+>
+> - 建议批量测试前执行一次 `make -j4`，避免首次调用时产生编译开销。
+> - `run.sh` 支持自动增量构建，源码未变时会复用已有构建产物。
+> - 所有算法均支持非交互式调用，每次调用处理一个测试用例。
+> - 运行算法时，标准输出仅包含计算结果，错误信息写入标准错误。
 
 ## 输入输出
 
